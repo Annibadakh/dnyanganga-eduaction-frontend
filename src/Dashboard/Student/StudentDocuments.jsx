@@ -3,8 +3,20 @@ import api from "../../Api";
 import Button from "../Generic/Button";
 import PdfViewerModal from "../Generic/PdfViewerModal";
 
-// Hall ticket + result of the logged-in student (the server takes the student from the token)
+// Documents of the logged-in student (the server takes the student from the token)
 const DOCUMENTS = [
+  {
+    key: "registrationForm",
+    title: "Registration Form",
+    description: "Your admission form with personal, exam centre and fee details.",
+    url: "/pdf/student/registration-form",
+  },
+  {
+    key: "paymentReceipt",
+    title: "Payment Receipt",
+    description: "Receipt of the fees you have paid.",
+    url: "/pdf/student/payment-receipt",
+  },
   {
     key: "hallTicket",
     title: "Hall Ticket",
@@ -99,7 +111,7 @@ const StudentDocuments = () => {
 
   return (
     <div className="p-4 max-w-5xl mx-auto mb-16">
-      <h1 className="text-2xl font-bold text-primary mb-4">Hall Ticket & Result</h1>
+      <h1 className="text-2xl font-bold text-primary mb-4">Documents</h1>
 
       {loading && <p>Loading...</p>}
 

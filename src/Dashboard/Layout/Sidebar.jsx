@@ -223,7 +223,7 @@ const Sidebar = ({ isSidebarOpen, clickSidebar, userRole }) => {
     },
     {
       path: "documents",
-      label: "Hall Ticket & Result",
+      label: "Documents",
       role: ["student"],
       icon: <FaFileAlt className="text-lg" />,
     },
