@@ -120,7 +120,8 @@ const Excel = () => {
         newColumns = [...newColumns, "examCentre"];
       }
 
-      return newColumns;
+      // Excel columns follow the order shown on screen (allColumns), not the click order
+      return allColumns.filter((c) => newColumns.includes(c));
     });
   };
 
