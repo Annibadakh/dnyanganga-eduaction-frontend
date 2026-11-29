@@ -2,11 +2,13 @@ import { useState, useEffect } from "react";
 import api from "../../Api";
 import { useAuth } from "../../Context/AuthContext";
 import CustomMultiSelect from "../Generic/CustomMultiSelect";
-import DateField from "../Generic/DateField";
+import Button from "../Generic/Button";
+import { DateRangeFilter, FilterPanel, FilterSearch, FilterSelect } from "../Generic/FilterControls";
 import PdfViewerModal from "../Generic/PdfViewerModal";
 import DataTable from "../Generic/DataTable";
 import Pagination from "../Generic/Pagination";
-import { Download, Users, Banknote, Percent, Search } from "lucide-react";
+import { Download, Users, Banknote, Percent } from "lucide-react";
+import notify from "../../utils/notify";
 
 const StatCard = ({ title, value, subtitle, icon: Icon, color = "blue" }) => {
   const colorClasses = {
@@ -51,9 +53,6 @@ const SORT_ORDER_OPTIONS = [
 ];
 const DEFAULT_SORT_BY = "invoiceDate";
 const DEFAULT_SORT_ORDER = "asc";
-
-const selectClass =
-  "w-full px-3 h-[38px] text-sm border border-gray-300 rounded-lg bg-white focus:ring-1 focus:ring-[#094D9E] focus:border-[#094D9E] outline-none cursor-pointer text-gray-700";
 
 export default function CaStudents() {
   const { user } = useAuth();
@@ -141,7 +140,7 @@ export default function CaStudents() {
       window.URL.revokeObjectURL(url);
     } catch (err) {
       console.error("Failed to download Excel", err);
-      alert("Excel download failed.");
+      notify.error("Excel download failed.");
     } finally {
       setDownloadingExcel(false);
     }
@@ -257,7 +256,7 @@ export default function CaStudents() {
       setPdfSubTitle(`${row.studentName} (ID: ${row.studentId})`);
       setShowPdf(true);
     } catch (err) {
-      alert(
+      notify.error(
         err.response?.status === 403
           ? "Unauthorized"
           : "Receipt download failed.",
@@ -379,121 +378,48 @@ export default function CaStudents() {
       </h1>
 
       {/* Filters */}
-      <div className="bg-white p-4 rounded-lg shadow-md mb-6">
-        <h2 className="text-xl font-semibold mb-4 text-gray-700">Filters</h2>
-        <div className="flex flex-col md:flex-row gap-4 flex-wrap items-end">
-          <div className="w-full md:w-72">
-            <label htmlFor="caSearch" className="block text-sm font-medium text-gray-700 mb-1">
-              Search
-            </label>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-              <input
-                id="caSearch"
-                type="text"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Student name, ID or invoice no."
-                className={`${selectClass} pl-9 cursor-text`}
-              />
-            </div>
-          </div>
-          <div className="w-full md:w-64">
-            <CustomMultiSelect
-              label="Standard"
-              options={standardOptions}
-              value={selectedStandard}
-              onChange={withPageReset(setSelectedStandard)}
-              placeholder="Select Standard"
-            />
-          </div>
-          <div className="w-full md:w-36">
-            <label htmlFor="caType" className="block text-sm font-medium text-gray-700 mb-1">
-              Type
-            </label>
-            <select
-              id="caType"
-              value={billType}
-              onChange={(e) => withPageReset(setBillType)(e.target.value)}
-              className={selectClass}
+      <FilterPanel
+        actions={
+          <>
+            {hasActiveFilters && (
+              <Button variant="outline" onClick={clearFilters} className="w-full sm:w-auto">
+                Clear Filters
+              </Button>
+            )}
+            <Button
+              variant="success"
+              onClick={handleDownloadExcel}
+              loading={downloadingExcel}
+              startIcon={<Download size={16} />}
+              className="w-full sm:w-auto"
             >
-              {TYPE_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="w-full md:w-44">
-            <label htmlFor="caSortBy" className="block text-sm font-medium text-gray-700 mb-1">
-              Sort By
-            </label>
-            <select
-              id="caSortBy"
-              value={sortBy}
-              onChange={(e) => withPageReset(setSortBy)(e.target.value)}
-              className={selectClass}
-            >
-              {SORT_BY_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="w-full md:w-36">
-            <label htmlFor="caSortOrder" className="block text-sm font-medium text-gray-700 mb-1">
-              Order
-            </label>
-            <select
-              id="caSortOrder"
-              value={sortOrder}
-              onChange={(e) => withPageReset(setSortOrder)(e.target.value)}
-              className={selectClass}
-            >
-              {SORT_ORDER_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <DateField
-            id="dateFrom"
-            label="From Date"
-            value={dateFrom}
-            onChange={withPageReset(setDateFrom)}
-            max={dateTo || undefined}
-          />
-          <DateField
-            id="dateTo"
-            label="To Date"
-            value={dateTo}
-            onChange={withPageReset(setDateTo)}
-            min={dateFrom || undefined}
-          />
-          {hasActiveFilters && (
-            <button
-              onClick={clearFilters}
-              className="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors"
-            >
-              Clear Filters
-            </button>
-          )}
-          <button
-            onClick={handleDownloadExcel}
-            disabled={downloadingExcel}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition ${
-              downloadingExcel
-                ? "bg-gray-200 text-gray-400 cursor-not-allowed"
-                : "bg-green-600 text-white hover:bg-green-700"
-            }`}
-          >
-            <Download size={16} />
-            {downloadingExcel ? "Downloading..." : "Download Excel"}
-          </button>
-        </div>
-      </div>
+              Download Excel
+            </Button>
+          </>
+        }
+      >
+        <FilterSearch
+          value={searchInput}
+          onChange={setSearchInput}
+          placeholder="Student name, ID or invoice no."
+        />
+        <CustomMultiSelect
+          label="Standard"
+          options={standardOptions}
+          value={selectedStandard}
+          onChange={withPageReset(setSelectedStandard)}
+          placeholder="Select Standard"
+        />
+        <FilterSelect label="Type" value={billType} onChange={withPageReset(setBillType)} options={TYPE_OPTIONS} placeholder={null} />
+        <FilterSelect label="Sort By" value={sortBy} onChange={withPageReset(setSortBy)} options={SORT_BY_OPTIONS} placeholder={null} />
+        <FilterSelect label="Order" value={sortOrder} onChange={withPageReset(setSortOrder)} options={SORT_ORDER_OPTIONS} placeholder={null} />
+        <DateRangeFilter
+          from={dateFrom}
+          to={dateTo}
+          onFromChange={withPageReset(setDateFrom)}
+          onToChange={withPageReset(setDateTo)}
+        />
+      </FilterPanel>
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">

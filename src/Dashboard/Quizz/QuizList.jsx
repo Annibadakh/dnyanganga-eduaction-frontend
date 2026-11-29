@@ -4,7 +4,11 @@ import { useAuth } from "../../Context/AuthContext";
 import DataTable from "../Generic/DataTable";
 import Button from "../Generic/Button";
 import CustomSelect from "../Generic/CustomSelect";
+import Pagination from "../Generic/Pagination";
+import { FilterPanel } from "../Generic/FilterControls";
 import { useNavigate } from "react-router-dom";
+import notify from "../../utils/notify";
+import confirmDialog from "../Generic/ConfirmDialog";
 
 const QuizList = () => {
   const navigate = useNavigate();
@@ -15,6 +19,9 @@ const QuizList = () => {
 
   const [standards, setStandards] = useState([]);
   const [selectedStandard, setSelectedStandard] = useState(null);
+  // The server returns every quiz; the table is paged here
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   const [demoStandard, setDemoStandard] = useState(null);
 
@@ -62,14 +69,22 @@ const QuizList = () => {
   }, []);
 
   useEffect(() => {
+    setCurrentPage(1);
     fetchQuizzes();
   }, [selectedStandard]);
+
+  const totalPages = Math.max(1, Math.ceil(quizzes.length / itemsPerPage));
+  // stay on a real page when the list shrinks (e.g. after a delete)
+  useEffect(() => {
+    if (currentPage > totalPages) setCurrentPage(totalPages);
+  }, [currentPage, totalPages]);
+  const pageRows = quizzes.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   // ---------------- TABLE ----------------
   const columns = [
     {
       header: "Sr No",
-      render: (_, index) => index + 1,
+      render: (_, index) => (currentPage - 1) * itemsPerPage + index + 1,
     },
     {
       header: "Title",
@@ -141,13 +156,13 @@ const QuizList = () => {
   };
 
   const handleDelete = async (quiz) => {
-    if (!window.confirm(`Delete quiz "${quiz.title}"?`)) return;
+    if (!await confirmDialog({ title: "Delete quiz", variant: "danger", confirmText: "Delete", message: `Delete quiz "${quiz.title}"?` })) return;
 
     try {
       await api.delete(`/quiz/${quiz.id}`);
       fetchQuizzes();
     } catch (err) {
-      alert(err.response?.data?.message || "Failed to delete quiz");
+      notify.error(err.response?.data?.message || "Failed to delete quiz");
     }
   };
 
@@ -158,23 +173,25 @@ const QuizList = () => {
       </h1>
 
       {/* ---------------- FILTER ---------------- */}
-      <div className="mb-4 w-full md:w-1/3">
+      <FilterPanel
+        columns={3}
+        actions={
+          user.role === "admin" && (
+            <Button variant="success" onClick={() => navigate("create")} className="w-full sm:w-auto">
+              + Create Quiz
+            </Button>
+          )
+        }
+      >
         <CustomSelect
+          label="Standard"
           options={standards}
           value={selectedStandard}
           onChange={setSelectedStandard}
-          placeholder="Filter by Standard"
+          isRequired={false}
+          placeholder="All Standards"
         />
-      </div>
-
-      {/* ---------------- ADD BUTTON ---------------- */}
-      {user.role === "admin" && (
-        <div className="flex justify-end mb-4">
-          <Button variant="success" onClick={() => navigate("create")}>
-            + Create Quiz
-          </Button>
-        </div>
-      )}
+      </FilterPanel>
 
       {/* ---------------- DEMO QUIZ ---------------- */}
       <div className="flex flex-wrap flex-col sm:flex-row items-start sm:items-center gap-3 mb-6 p-4 bg-gray-50 border border-gray-200 rounded-xl">
@@ -206,11 +223,17 @@ const QuizList = () => {
       </div>
 
       {/* ---------------- TABLE ---------------- */}
-      <DataTable
-        columns={columns}
-        data={quizzes}
-        loading={loading}
-        rowKey="id"
+      <DataTable columns={columns} data={pageRows} loading={loading} rowKey="id" emptyMessage="No quizzes found" />
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={quizzes.length}
+        itemsPerPage={itemsPerPage}
+        onPageChange={setCurrentPage}
+        onItemsPerPageChange={(n) => {
+          setItemsPerPage(n);
+          setCurrentPage(1);
+        }}
       />
     </div>
   );

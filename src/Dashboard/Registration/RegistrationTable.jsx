@@ -12,6 +12,7 @@ import DataTable from "../Generic/DataTable";
 import Pagination from "../Generic/Pagination";
 import PdfViewerModal from "../Generic/PdfViewerModal";
 import Button from "../Generic/Button";
+import { DateRangeFilter, FilterPanel, FilterSearch, FilterSelect } from "../Generic/FilterControls";
 import QuizAnalyticsCharts from "../Generic/QuizAnalyticsCharts";
 import FollowupModal from "../Generic/FollowupModal";
 import {
@@ -26,11 +27,13 @@ import {
   X,
   MessageSquarePlus,
   Download,
-  Search,
 } from "lucide-react";
 import { followupAccess } from "../../utils/roleArrays";
 import { fileUrl } from "../../utils/fileUrl";
 import StudentPackages from "../Packages/StudentPackages";
+import notify from "../../utils/notify";
+import confirmDialog from "../Generic/ConfirmDialog";
+import usePagedLoad, { useLatestRequest } from "../../utils/usePagedLoad";
 
 
 const categoryOptions = [
@@ -387,11 +390,12 @@ const RegistrationTable = () => {
       window.URL.revokeObjectURL(url);
     } catch (err) {
       console.error("Error downloading excel:", err);
-      alert("Failed to download Excel file.");
+      notify.error("Failed to download Excel file.");
     } finally {
       setExporting(false);
     }
   };
+  const nextRequest = useLatestRequest();
   const fetchRegistrations = () => {
     setLoading(true);
     const params = {
@@ -428,57 +432,32 @@ const RegistrationTable = () => {
           : "",
     };
 
+    const isLatest = nextRequest();
     api
       .get("/counsellor/getRegister", { params })
       .then((response) => {
+        if (!isLatest()) return;
         setRegistrations(response.data.data);
         setTotalCount(response.data.totalCount);
         setTotalPages(response.data.totalPages);
         setLoading(false);
       })
       .catch((error) => {
+        if (!isLatest()) return;
         console.error("Error fetching data:", error);
         setError("Failed to load data");
         setLoading(false);
       });
   };
 
-  useEffect(() => {
-    fetchRegistrations();
-  }, [
-    user?.uuid,
-    currentPage,
-    itemsPerPage,
-    debouncedSearchQuery,
-    selectedCounsellor,
-    selectedBranch,
-    selectedExamCentre,
-    selectedStandard,
-    selectedStatus,
-    dateField,
-    dateFrom,
-    dateTo,
-    showPayment,
-    showEditStudent,
-    selectedCategory,
-    selectedExamYear,
-  ]);
+  // Load once per change (a filter change on a later page only goes back to page 1)
+  usePagedLoad(fetchRegistrations, {
+    page: currentPage,
+    setPage: setCurrentPage,
+    filters: [debouncedSearchQuery, selectedCounsellor, selectedBranch, selectedExamCentre, selectedStandard, selectedStatus, dateField, dateFrom, dateTo, selectedCategory, selectedExamYear],
+    extra: [user?.uuid, itemsPerPage, showPayment, showEditStudent],
+  });
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [
-    debouncedSearchQuery,
-    selectedCounsellor,
-    selectedBranch,
-    selectedExamCentre,
-    selectedStandard,
-    selectedStatus,
-    dateField,
-    dateFrom,
-    dateTo,
-    selectedCategory,
-    selectedExamYear,
-  ]);
 
   const handlePageChange = (page) => {
     setCurrentPage(page);
@@ -534,7 +513,7 @@ const RegistrationTable = () => {
         },
       );
       if (response.status === 200) {
-        alert("Student deleted successfully!");
+        notify.success("Student deleted successfully!");
         setShowDeleteDialog(false);
         setStudentToDelete(null);
         fetchRegistrations();
@@ -542,9 +521,9 @@ const RegistrationTable = () => {
     } catch (error) {
       console.error("Error deleting student:", error);
       if (error.response?.data?.message) {
-        alert(`Error: ${error.response.data.message}`);
+        notify.error(`Error: ${error.response.data.message}`);
       } else {
-        alert("Failed to delete student. Please try again.");
+        notify.error("Failed to delete student. Please try again.");
       }
       throw error;
     } finally {
@@ -562,9 +541,8 @@ const RegistrationTable = () => {
     const action = newStatus ? "activate" : "deactivate";
 
     if (
-      !window.confirm(
-        `Are you sure you want to ${action} ${student.studentName}?`,
-      )
+      !await confirmDialog({ title: "Change student status", message: 
+        `Are you sure you want to ${action} ${student.studentName}?` })
     ) {
       return;
     }
@@ -576,15 +554,15 @@ const RegistrationTable = () => {
         { isActive: newStatus },
       );
       if (response.status === 200) {
-        alert(`Student ${action}d successfully!`);
+        notify.success(`Student ${action}d successfully!`);
         fetchRegistrations();
       }
     } catch (error) {
       console.error(`Error ${action}ing student:`, error);
       if (error.response?.data?.message) {
-        alert(`Error: ${error.response.data.message}`);
+        notify.error(`Error: ${error.response.data.message}`);
       } else {
-        alert(`Failed to ${action} student. Please try again.`);
+        notify.error(`Failed to ${action} student. Please try again.`);
       }
     } finally {
       setLoadingStatusId(null);
@@ -609,11 +587,11 @@ const RegistrationTable = () => {
       setShowPdfPreview(true);
     } catch (err) {
       if (err.response?.status === 403) {
-        alert("Student not found!");
+        notify.error("Student not found!");
       } else if (err.response?.status === 404) {
-        alert("PDF generation failed!");
+        notify.error("PDF generation failed!");
       } else {
-        alert("Error generating PDF.");
+        notify.error("Error generating PDF.");
       }
       console.error(err);
     } finally {
@@ -641,7 +619,7 @@ const RegistrationTable = () => {
       setBookProofStudentId(student.studentId);
       setShowBookProof(true);
     } else {
-      alert("No book proof image available.");
+      notify.info("No book proof image available.");
     }
   };
 
@@ -675,6 +653,8 @@ const RegistrationTable = () => {
     );
   }
 
+  const isStaff = ["admin", "followUp", "sub-admin"].includes(user.role);
+
   return (
     <div className="p-2 container mx-auto">
       {ownerEditStudent && (
@@ -691,199 +671,109 @@ const RegistrationTable = () => {
           </h1>
 
           {/* Filters Card */}
-          <div className="bg-white p-4 md:p-5 rounded-xl border border-gray-200 shadow-sm mb-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-start">
-              {/* Search Input */}
-              <div className="w-full">
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Search
-                </label>
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                  <input
-                    type="text"
-                    placeholder="Name, ID, contact..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-9 pr-3 h-[42px] text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-[#094D9E] focus:border-[#094D9E] outline-none transition bg-white"
-                  />
-                </div>
-              </div>
-
-              {/* Counsellor (Admin / FollowUp / Sub-Admin) */}
-              {(user.role === "admin" ||
-                user.role === "followUp" ||
-                user.role === "sub-admin") && (
-                <div className="w-full">
+          <FilterPanel
+            actionsClassName="justify-between items-start sm:items-end"
+            actions={
+              <>
+                <div className="w-full sm:w-80">
                   <CustomMultiSelect
-                    label="Counsellor"
-                    options={users}
-                    value={selectedCounsellor}
-                    onChange={setSelectedCounsellor}
+                    label="Category"
+                    options={categoryOptions}
+                    value={selectedCategory}
+                    onChange={setSelectedCategory}
                     isRequired={false}
-                    placeholder="Select Counsellors"
+                    isSearchable={false}
+                    placeholder="Select Categories"
                   />
                 </div>
-              )}
-
-              {/* Branch (Admin / FollowUp / Sub-Admin) */}
-              {(user.role === "admin" ||
-                user.role === "followUp" ||
-                user.role === "sub-admin") && (
-                <div className="w-full">
-                  <CustomMultiSelect
-                    label="Branch"
-                    options={branch}
-                    value={selectedBranch}
-                    onChange={setSelectedBranch}
-                    isRequired={false}
-                    placeholder="Select Branch"
-                  />
-                </div>
-              )}
-
-              {/* Exam Centre */}
-              <div className="w-full">
-                <CustomMultiSelect
-                  label="Exam Centre"
-                  options={examCentres}
-                  value={selectedExamCentre}
-                  onChange={setSelectedExamCentre}
-                  isRequired={false}
-                  placeholder="Select Exam Centre"
-                />
-              </div>
-
-              {/* Standard */}
-              <div className="w-full">
-                <CustomMultiSelect
-                  label="Standard"
-                  options={standards.map((std) => ({
-                    label: std.name,
-                    value: std.name,
-                  }))}
-                  value={selectedStandard}
-                  onChange={setSelectedStandard}
-                  isRequired={false}
-                  placeholder="Select Standards"
-                />
-              </div>
-
-              {/* Status */}
-              <div className="w-full">
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Status
-                </label>
-                <select
-                  value={selectedStatus}
-                  onChange={(e) => setSelectedStatus(e.target.value)}
-                  className="w-full px-3 h-[42px] text-sm border border-gray-300 rounded-lg bg-white focus:ring-1 focus:ring-[#094D9E] focus:border-[#094D9E] outline-none transition text-gray-700 cursor-pointer"
+                <Button
+                  variant="secondary"
+                  loading={exporting}
+                  startIcon={<Download size={16} />}
+                  onClick={handleDownloadExcel}
+                  className="w-full sm:w-auto"
                 >
-                  <option value="">All Status</option>
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
-                </select>
-              </div>
+                  Download Excel
+                </Button>
+              </>
+            }
+          >
+            <FilterSearch value={searchQuery} onChange={setSearchQuery} placeholder="Name, ID, contact..." />
 
-              {/* Exam Year */}
-              <div className="w-full">
-                <CustomMultiSelect
-                  label="Exam Year"
-                  options={examYearOptions.map((year) => ({
-                    label: year,
-                    value: year,
-                  }))}
-                  value={selectedExamYear}
-                  onChange={setSelectedExamYear}
-                  isRequired={false}
-                  placeholder="Select Exam Years"
-                />
-              </div>
+            {isStaff && (
+              <CustomMultiSelect
+                label="Counsellor"
+                options={users}
+                value={selectedCounsellor}
+                onChange={setSelectedCounsellor}
+                isRequired={false}
+                placeholder="Select Counsellors"
+              />
+            )}
 
-              {/* Date Field (which date the From/To range applies to) */}
-              <div className="w-full">
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Date Type
-                </label>
-                <select
-                  value={dateField}
-                  onChange={(e) => setDateField(e.target.value)}
-                  className="w-full px-3 h-[42px] text-sm border border-gray-300 rounded-lg bg-white focus:ring-1 focus:ring-[#094D9E] focus:border-[#094D9E] outline-none transition text-gray-700 cursor-pointer"
-                >
-                  <option value="createdAt">Registration Date</option>
-                  <option value="dueDate">Due Date</option>
-                </select>
-              </div>
+            {isStaff && (
+              <CustomMultiSelect
+                label="Branch"
+                options={branch}
+                value={selectedBranch}
+                onChange={setSelectedBranch}
+                isRequired={false}
+                placeholder="Select Branch"
+              />
+            )}
 
-              {/* From Date */}
-              <div className="w-full">
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  From Date
-                </label>
-                <input
-                  id="dateFrom"
-                  type="date"
-                  value={dateFrom}
-                  onChange={(e) => setDateFrom(e.target.value)}
-                  max={dateTo || undefined}
-                  className="w-full px-3 h-[42px] text-sm border border-gray-300 rounded-lg bg-white focus:ring-1 focus:ring-[#094D9E] focus:border-[#094D9E] outline-none transition text-gray-700"
-                />
-              </div>
+            <CustomMultiSelect
+              label="Exam Centre"
+              options={examCentres}
+              value={selectedExamCentre}
+              onChange={setSelectedExamCentre}
+              isRequired={false}
+              placeholder="Select Exam Centre"
+            />
 
-              {/* To Date */}
-              <div className="w-full">
-                <div className="flex justify-between items-center mb-1">
-                  <label className="block text-sm font-medium text-gray-700">
-                    To Date
-                  </label>
-                  {(dateFrom || dateTo) && (
-                    <button
-                      onClick={() => {
-                        setDateFrom("");
-                        setDateTo("");
-                      }}
-                      className="text-xs text-red-600 hover:text-red-800 font-medium hover:underline transition"
-                    >
-                      Clear Dates
-                    </button>
-                  )}
-                </div>
-                <input
-                  id="dateTo"
-                  type="date"
-                  value={dateTo}
-                  onChange={(e) => setDateTo(e.target.value)}
-                  min={dateFrom || undefined}
-                  className="w-full px-3 h-[42px] text-sm border border-gray-300 rounded-lg bg-white focus:ring-1 focus:ring-[#094D9E] focus:border-[#094D9E] outline-none transition text-gray-700"
-                />
-              </div>
-            </div>
+            <CustomMultiSelect
+              label="Standard"
+              options={standards.map((std) => ({ label: std.name, value: std.name }))}
+              value={selectedStandard}
+              onChange={setSelectedStandard}
+              isRequired={false}
+              placeholder="Select Standards"
+            />
 
-            {/* Category Multi-Select & Download Excel Action Bar */}
-            <div className="mt-4 pt-4 border-t border-gray-100 flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-end">
-              <div className="w-full sm:w-80">
-                <CustomMultiSelect
-                  label="Category"
-                  options={categoryOptions}
-                  value={selectedCategory}
-                  onChange={setSelectedCategory}
-                  isRequired={false}
-                  isSearchable={false}
-                  placeholder="Select Categories"
-                />
-              </div>
+            <FilterSelect
+              label="Status"
+              value={selectedStatus}
+              onChange={setSelectedStatus}
+              placeholder="All Status"
+              options={[
+                { value: "active", label: "Active" },
+                { value: "inactive", label: "Inactive" },
+              ]}
+            />
 
-              <Button
-                variant="secondary"
-                loading={exporting}
-                startIcon={<Download size={16} />}
-                onClick={handleDownloadExcel}
-                className="w-full sm:w-auto"
-              >
-                Download Excel
-              </Button>
-            </div>
-          </div>
+            <CustomMultiSelect
+              label="Exam Year"
+              options={examYearOptions.map((year) => ({ label: year, value: year }))}
+              value={selectedExamYear}
+              onChange={setSelectedExamYear}
+              isRequired={false}
+              placeholder="Select Exam Years"
+            />
+
+            {/* Which date the From/To range applies to */}
+            <FilterSelect
+              label="Date Type"
+              value={dateField}
+              onChange={setDateField}
+              placeholder={null}
+              options={[
+                { value: "createdAt", label: "Registration Date" },
+                { value: "dueDate", label: "Due Date" },
+              ]}
+            />
+
+            <DateRangeFilter from={dateFrom} to={dateTo} onFromChange={setDateFrom} onToChange={setDateTo} />
+          </FilterPanel>
 
           <DataTable
             columns={columns}

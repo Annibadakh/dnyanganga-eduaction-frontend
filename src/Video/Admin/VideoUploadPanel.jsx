@@ -4,6 +4,7 @@ import { useToast } from "../../useToast";
 import { apiMessage } from "../videoApi";
 import { uploadVideo, formatBytes } from "../uploadVideo";
 import { topicOptionsFor } from "./useVideoTopics";
+import { LABEL_CLS, RequiredMark, fieldCls } from "../../Dashboard/Generic/FormControls";
 
 const MAX_BYTES = 2 * 1024 * 1024 * 1024; // keep in step with VIDEO_MAX_UPLOAD_BYTES on the server
 const TYPES = [".mp4", ".mov", ".mkv"];
@@ -77,10 +78,7 @@ const VideoUploadPanel = ({ standardOptions, topics, onUploaded, onClose }) => {
   };
 
   const uploading = progress !== null;
-  const inputCls = (name) =>
-    `w-full px-3 h-[42px] border rounded-lg text-sm focus:outline-none focus:ring-2 ${
-      errors[name] ? "border-red-500 focus:ring-red-300" : "border-gray-300 focus:ring-blue-300"
-    }`;
+  const inputCls = (name) => fieldCls(errors[name]);
 
   return (
     <div className="mt-6 md:p-6 p-3 bg-white shadow-custom border-t-4 border-primary">
@@ -95,7 +93,7 @@ const VideoUploadPanel = ({ standardOptions, topics, onUploaded, onClose }) => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Title</label>
+          <label className={LABEL_CLS}>Title<RequiredMark /></label>
           <input
             type="text"
             value={title}
@@ -107,7 +105,7 @@ const VideoUploadPanel = ({ standardOptions, topics, onUploaded, onClose }) => {
           <FieldError msg={errors.title} />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Standard</label>
+          <label className={LABEL_CLS}>Standard<RequiredMark /></label>
           <select
             value={standardId}
             onChange={(e) => {
@@ -127,7 +125,7 @@ const VideoUploadPanel = ({ standardOptions, topics, onUploaded, onClose }) => {
           <FieldError msg={errors.standardId} />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Topic</label>
+          <label className={LABEL_CLS}>Topic<RequiredMark /></label>
           <select
             value={topicId}
             onChange={(e) => setTopicId(e.target.value)}
@@ -144,7 +142,7 @@ const VideoUploadPanel = ({ standardOptions, topics, onUploaded, onClose }) => {
           <FieldError msg={errors.topicId} />
         </div>
         <div className="md:col-span-2">
-          <label className="block text-sm font-medium text-gray-700 mb-1">Video file (MP4, MOV or MKV, up to 2 GB)</label>
+          <label className={LABEL_CLS}>Video file (MP4, MOV or MKV, up to 2 GB)<RequiredMark /></label>
           <input
             type="file"
             accept=".mp4,.mov,.mkv,video/mp4,video/quicktime,video/x-matroska"

@@ -11,7 +11,7 @@ export const useToast = () => {
     }, [])
 
     const errorToast = useCallback((msg) => {
-        toast.error(msg);
+        toast.error(msg, { autoClose: 4000 }); // errors stay long enough to read
     }, [])
 
     const warnToast = useCallback((msg) => {

@@ -6,6 +6,7 @@ import ReceiverList from "./ReceiverList";
 import DataTable from "../Generic/DataTable";
 import Pagination from "../Generic/Pagination";
 import Button from "../Generic/Button";
+import notify from "../../utils/notify";
 
 const JobsList = () => {
   const [jobs, setJobs] = useState([]);
@@ -176,12 +177,12 @@ const JobsList = () => {
       const response = await api.delete(`/jobs/${deleteDialog.job.id}`);
 
       if (response.data.success) {
-        alert("Job deleted successfully!");
+        notify.success("Job deleted successfully!");
         closeDeleteDialog();
         fetchJobs();
       }
     } catch (err) {
-      alert("Failed to delete job");
+      notify.error("Failed to delete job");
       console.error(err);
     } finally {
       setLoading(false);
@@ -195,13 +196,13 @@ const JobsList = () => {
       const response = await api.post(`/jobs/${jobId}/retry-scheduler`);
 
       if (response.data.success) {
-        alert("Scheduler retried successfully!");
+        notify.success("Scheduler retried successfully!");
         fetchJobs();
       } else {
-        alert(response.data.message || "Failed to retry scheduler");
+        notify.error(response.data.message || "Failed to retry scheduler");
       }
     } catch (err) {
-      alert(err.response?.data?.message || "Failed to retry scheduler");
+      notify.error(err.response?.data?.message || "Failed to retry scheduler");
       console.error(err);
     } finally {
       setRetryingJobId(null);

@@ -8,9 +8,11 @@ const DataTable = ({
   rowKey = "id",
   emptyMessage = "No data found",
   getRowClassName = () => "",
+  // the card around the table; pass "" when the table already sits inside a card
+  wrapperClassName = "bg-white md:p-6 p-2",
 }) => {
   return (
-    <div className="bg-white md:p-6 p-2">
+    <div className={wrapperClassName}>
       {loading && <p className="text-customgray text-lg">Loading...</p>}
       {error && <p className="text-red-500 text-lg">{error}</p>}
 

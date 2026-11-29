@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { X } from "lucide-react";
 import QRCode from "qrcode";
 import jsPDF from "jspdf";
 import api from "../../Api";
 import { useToast } from "../../useToast";
 import Button from "../Generic/Button";
+import { Input, Select } from "../Generic/FormControls";
 import { apiMessage, loadPackageStandards } from "./packageUtils";
 
 // Admin / logistics: print QR stickers for book packages — 20 per A4 page (4 x 5).
+// Opened as a pop-up from Challan Management (button next to "Create Challan").
 // Codes come from the server (unique, never stored); a code enters the system only when it
 // is scanned into a challan.
 const COLS = 4;
@@ -58,7 +62,8 @@ const buildStickerPdf = async ({ standard, branch, stickers }) => {
   return pdf;
 };
 
-const PackageStickers = () => {
+// Pop-up opened from Challan Management (head office only)
+const PackageStickersModal = ({ onClose }) => {
   const { successToast, errorToast } = useToast();
   const [standards, setStandards] = useState([]);
   const [standardId, setStandardId] = useState("");
@@ -72,6 +77,13 @@ const PackageStickers = () => {
       .catch((e) => errorToast(apiMessage(e, "Couldn't load standards")));
   }, [errorToast]);
 
+  // Esc closes (not while the PDF is being made)
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && !busy && onClose();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [busy, onClose]);
+
   const standard = standards.find((s) => String(s.id) === String(standardId));
 
   const generate = async (e) => {
@@ -79,7 +91,7 @@ const PackageStickers = () => {
     if (!standard) return errorToast("Select a standard");
     if (standard.packageType === "BRANCH" && !branch) return errorToast(`Select the ${branchWord(standard).toLowerCase()}`);
     const n = Number(sheets);
-    if (!Number.isInteger(n) || n < 1 || n > 50) return errorToast("Sheets must be between 1 and 50");
+    if (!Number.isInteger(n) || n < 1 || n > 50) return errorToast("Pages must be between 1 and 50");
 
     setBusy(true);
     try {
@@ -99,80 +111,82 @@ const PackageStickers = () => {
     }
   };
 
-  return (
-    <div className="p-1 container mx-auto">
-      <h1 className="text-3xl text-center font-bold text-primary mb-6">Package Stickers</h1>
+  return createPortal(
+    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3" onClick={() => !busy && onClose()}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="sticker-title"
+        className="bg-white rounded-lg shadow-xl w-full max-w-lg max-h-[90vh] flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="bg-primary text-white py-3 px-4 rounded-t-lg flex items-center justify-between">
+          <h2 id="sticker-title" className="text-lg font-bold">
+            Package Stickers
+          </h2>
+          <button type="button" onClick={onClose} disabled={busy} aria-label="Close" className="disabled:opacity-50">
+            <X size={22} />
+          </button>
+        </div>
 
-      <form onSubmit={generate} className="bg-white shadow-lg rounded-lg md:p-6 p-3 mb-6 border max-w-xl mx-auto space-y-4">
-        <p className="text-sm text-gray-600">
-          Each A4 page has 20 QR stickers. Every sticker has a new unique code — print, stick one on each book
-          package, then scan them while creating the challan.
-        </p>
+        <form onSubmit={generate} noValidate className="p-4 overflow-y-auto space-y-4">
+          <p className="text-sm text-gray-600">
+            Each A4 page has 20 QR stickers. Every sticker has a new unique code — print, stick one on each book
+            package, then scan them while creating the challan.
+          </p>
 
-        <div>
-          <label className="block mb-2 font-medium text-gray-700">Standard</label>
-          <select
+          <Select
+            label="Standard"
+            required
             value={standardId}
             onChange={(e) => {
               setStandardId(e.target.value);
               setBranch("");
             }}
-            className="w-full p-2 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            <option value="">Select standard</option>
-            {standards.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.normalizeName} ({s.name})
-              </option>
-            ))}
-          </select>
-          {standards.length === 0 && (
-            <p className="text-xs text-gray-500 mt-1">
-              No standard has a book package yet. Set the package type in Standard management.
-            </p>
-          )}
-        </div>
+            placeholder="Select standard"
+            options={standards.map((s) => ({ value: s.id, label: `${s.normalizeName} (${s.name})` }))}
+            hint={standards.length === 0 ? "No standard has a book package yet. Set the package type in Standard management." : undefined}
+          />
 
-        {standard?.packageType === "BRANCH" && (
-          <div>
-            <label className="block mb-2 font-medium text-gray-700">{branchWord(standard)}</label>
-            <select
+          {standard?.packageType === "BRANCH" && (
+            <Select
+              label={branchWord(standard)}
+              required
               value={branch}
               onChange={(e) => setBranch(e.target.value)}
-              className="w-full p-2 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="">Select {branchWord(standard).toLowerCase()}</option>
-              {standard.branches.map((b) => (
-                <option key={b} value={b}>
-                  {b}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-        {standard?.packageType === "COMMON" && (
-          <p className="text-sm text-green-700">Common package: one package for every group / medium of {standard.name}.</p>
-        )}
+              placeholder={`Select ${branchWord(standard).toLowerCase()}`}
+              options={standard.branches}
+            />
+          )}
+          {standard?.packageType === "COMMON" && (
+            <p className="text-sm text-green-700">Common package: one package for every group / medium of {standard.name}.</p>
+          )}
 
-        <div>
-          <label className="block mb-2 font-medium text-gray-700">Number of pages (20 stickers each)</label>
-          <input
+          <Input
+            label="Number of pages (20 stickers each)"
+            required
             type="number"
+            inputMode="numeric"
             min={1}
             max={50}
             value={sheets}
             onChange={(e) => setSheets(e.target.value)}
-            className="w-full p-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            hint={`${(Number(sheets) || 0) * 20} stickers`}
           />
-          <p className="text-xs text-gray-500 mt-1">{(Number(sheets) || 0) * 20} stickers</p>
-        </div>
 
-        <Button type="submit" loading={busy} fullWidth>
-          Download Sticker PDF
-        </Button>
-      </form>
-    </div>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t">
+            <Button variant="outline" onClick={onClose} disabled={busy}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={busy}>
+              Download Sticker PDF
+            </Button>
+          </div>
+        </form>
+      </div>
+    </div>,
+    document.body,
   );
 };
 
-export default PackageStickers;
+export default PackageStickersModal;

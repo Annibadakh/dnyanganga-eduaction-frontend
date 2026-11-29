@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
-import { Eye, FileText, X } from "lucide-react";
+import { Eye, FileText, QrCode, X } from "lucide-react";
 import api from "../../Api";
 import { useAuth } from "../../Context/AuthContext";
 import { useToast } from "../../useToast";
@@ -9,15 +9,18 @@ import Button from "../Generic/Button";
 import DataTable from "../Generic/DataTable";
 import Pagination from "../Generic/Pagination";
 import CustomSelect from "../Generic/CustomSelect";
+import { DateRangeFilter, FilterPanel, FilterSearch, FilterSelect } from "../Generic/FilterControls";
 import PdfViewerModal from "../Generic/PdfViewerModal";
 import FileUpload from "../FileUpload/FileUpload";
 import { FileUploadHook } from "../FileUpload/FileUploadHook";
 import { fileUrl } from "../../utils/fileUrl";
 import { StatusBadge, apiMessage, fetchChallanPdfUrl, formatCode } from "./packageUtils";
+import confirmDialog from "../Generic/ConfirmDialog";
+import PackageStickersModal from "./PackageStickersModal";
+import { packageStickerAccess } from "../../utils/roleArrays";
 
 // Challan Management: list + filters, details, PDF, edit / cancel (sender, while dispatched),
 // one-click Delivered and receiver receipt (receiver only).
-const inputClass = "w-full p-2 border border-gray-300 rounded-lg bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500";
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("en-GB") : "-");
 
 const ChallanDetails = ({ id, onClose }) => {
@@ -162,6 +165,8 @@ const ChallanList = () => {
   const isHeadOffice = ["admin", "logistics"].includes(user?.role);
   const isSubAdmin = user?.role === "sub-admin";
   const canCreate = isHeadOffice || isSubAdmin;
+  const canPrintStickers = packageStickerAccess.includes(user?.role);
+  const [stickersOpen, setStickersOpen] = useState(false);
 
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
@@ -217,7 +222,7 @@ const ChallanList = () => {
       action === "deliver"
         ? `Mark ${row.challanNo} as delivered? Its ${row.packageCount} package(s) and ${row.pamphletCount} pamphlet(s) will be added to your stock.`
         : `Cancel ${row.challanNo}? Its packages will be removed from this challan.`;
-    if (!window.confirm(question)) return;
+    if (!await confirmDialog({ message: question })) return;
     setBusyId(row.id);
     try {
       const r = await api.post(`/packages/challans/${row.id}/${action}`);
@@ -299,67 +304,63 @@ const ChallanList = () => {
     <div className="p-1 container mx-auto">
       <h1 className="text-3xl text-center font-bold text-primary mb-6">Challan Management</h1>
 
-      {canCreate && (
-        <button
-          type="button"
-          onClick={() => navigate("/dashboard/chalan/new")}
-          className="bg-primary hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg mb-4 transition"
-        >
-          Create Challan
-        </button>
+      {(canCreate || canPrintStickers) && (
+        <div className="flex flex-wrap gap-2 mb-4">
+          {canCreate && <Button onClick={() => navigate("/dashboard/chalan/new")}>Create Challan</Button>}
+          {canPrintStickers && (
+            <Button variant="outline" startIcon={<QrCode size={18} />} onClick={() => setStickersOpen(true)}>
+              Package Stickers
+            </Button>
+          )}
+        </div>
       )}
 
-      <div className="bg-white p-3 md:p-4 shadow-custom mb-4 grid grid-cols-2 md:grid-cols-6 gap-3">
-        <div className="col-span-2">
-          <label className="block mb-1 text-sm font-medium text-gray-700">Search</label>
-          <input
-            type="text"
-            value={filters.search}
-            onChange={(e) => setFilter("search", e.target.value)}
-            placeholder="Challan no / manual no"
-            className={inputClass}
-          />
-        </div>
-        <div>
-          <label className="block mb-1 text-sm font-medium text-gray-700">Status</label>
-          <select value={filters.status} onChange={(e) => setFilter("status", e.target.value)} className={inputClass}>
-            <option value="">All</option>
-            <option value="DISPATCHED">Dispatched</option>
-            <option value="DELIVERED">Delivered</option>
-            <option value="CANCELLED">Cancelled</option>
-          </select>
-        </div>
-        <div>
-          <label className="block mb-1 text-sm font-medium text-gray-700">From</label>
-          <input type="date" value={filters.from} onChange={(e) => setFilter("from", e.target.value)} className={inputClass} />
-        </div>
-        <div>
-          <label className="block mb-1 text-sm font-medium text-gray-700">To</label>
-          <input type="date" value={filters.to} onChange={(e) => setFilter("to", e.target.value)} className={inputClass} />
-        </div>
+      <FilterPanel>
+        <FilterSearch
+          value={filters.search}
+          onChange={(v) => setFilter("search", v)}
+          placeholder="Challan no / manual no"
+        />
+        <FilterSelect
+          label="Status"
+          value={filters.status}
+          onChange={(v) => setFilter("status", v)}
+          options={[
+            { value: "DISPATCHED", label: "Dispatched" },
+            { value: "DELIVERED", label: "Delivered" },
+            { value: "CANCELLED", label: "Cancelled" },
+          ]}
+        />
+        <DateRangeFilter
+          fromLabel="From"
+          toLabel="To"
+          from={filters.from}
+          to={filters.to}
+          onFromChange={(v) => setFilter("from", v)}
+          onToChange={(v) => setFilter("to", v)}
+        />
         {isSubAdmin && (
-          <div>
-            <label className="block mb-1 text-sm font-medium text-gray-700">Show</label>
-            <select value={filters.direction} onChange={(e) => setFilter("direction", e.target.value)} className={inputClass}>
-              <option value="">All</option>
-              <option value="in">Received by me</option>
-              <option value="out">Sent by me</option>
-            </select>
-          </div>
+          <FilterSelect
+            label="Show"
+            value={filters.direction}
+            onChange={(v) => setFilter("direction", v)}
+            options={[
+              { value: "in", label: "Received by me" },
+              { value: "out", label: "Sent by me" },
+            ]}
+          />
         )}
         {canCreate && (
-          <div className={isSubAdmin ? "col-span-2 md:col-span-6" : "col-span-2 md:col-span-6"}>
-            <CustomSelect
-              label={isHeadOffice ? "Counsellor / Sub-admin" : "Counsellor"}
-              options={peopleOptions}
-              value={peopleOptions.find((o) => o.value === filters.userId) || null}
-              onChange={(o) => setFilter("userId", o?.value || "")}
-              isRequired={false}
-              placeholder="All (type to search)"
-            />
-          </div>
+          <CustomSelect
+            label={isHeadOffice ? "Counsellor / Sub-admin" : "Counsellor"}
+            options={peopleOptions}
+            value={peopleOptions.find((o) => o.value === filters.userId) || null}
+            onChange={(o) => setFilter("userId", o?.value || "")}
+            isRequired={false}
+            placeholder="All (type to search)"
+          />
         )}
-      </div>
+      </FilterPanel>
 
       <DataTable columns={columns} data={rows} loading={loading} emptyMessage="No challans found" />
       <Pagination
@@ -385,6 +386,7 @@ const ChallanList = () => {
           }}
         />
       )}
+      {stickersOpen && <PackageStickersModal onClose={() => setStickersOpen(false)} />}
       <PdfViewerModal
         isOpen={!!pdf}
         pdfUrl={pdf?.url}

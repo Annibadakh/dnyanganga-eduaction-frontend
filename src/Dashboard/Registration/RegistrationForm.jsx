@@ -3,6 +3,7 @@ import api from "../../Api";
 import { FileUploadHook } from "../FileUpload/FileUploadHook";
 import FileUpload from "../FileUpload/FileUpload";
 import { useToast } from "../../useToast";
+import { FieldError } from "../Generic/useFormErrors";
 import CustomSelect from "../Generic/CustomSelect";
 import { useNavigate } from "react-router-dom";
 import SignaturePad from "./SignaturePad";
@@ -13,12 +14,9 @@ import { PAYMENT_MODES } from "./paymentValidation";
 import { fileUrl } from "../../utils/fileUrl";
 import PackageScanField from "../Packages/PackageScanField";
 import { formatCode } from "../Packages/packageUtils";
+import { LABEL_CLS, RequiredMark } from "../Generic/FormControls";
 
 const STEPS = ["Student Info", "Documents & Consent", "Review & Submit"];
-
-// Inline field error (same red as the existing payment error)
-const FieldError = ({ msg }) =>
-  msg ? <p className="text-red-500 text-xs sm:text-sm mt-1">{msg}</p> : null;
 
 const RegistrationForm = () => {
   const navigate = useNavigate();
@@ -604,7 +602,7 @@ const RegistrationForm = () => {
                   <button
                     type="button"
                     onClick={loadDraftData}
-                    className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded transition-colors w-full sm:w-auto"
+                    className="bg-primary hover:bg-blue-700 text-white px-3 py-1 rounded transition-colors w-full sm:w-auto"
                   >
                     Load Draft
                   </button>
@@ -636,6 +634,7 @@ const RegistrationForm = () => {
                   <h3 className={headingCls}>Student Personal Details</h3>
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 w-full">
                     <div className="w-full" {...errAttr("studentName")}>
+                      <label className={LABEL_CLS}>Student Name<RequiredMark /></label>
                       <input
                         type="text"
                         name="studentName"
@@ -648,6 +647,7 @@ const RegistrationForm = () => {
                       <FieldError msg={errors.studentName} />
                     </div>
                     <div className="w-full" {...errAttr("gender")}>
+                      <label className={LABEL_CLS}>Gender<RequiredMark /></label>
                       <select
                         name="gender"
                         value={formData.gender}
@@ -661,10 +661,8 @@ const RegistrationForm = () => {
                       <FieldError msg={errors.gender} />
                     </div>
                     <div className="w-full" {...errAttr("dob")}>
-                      <div className="w-full flex flex-row items-center gap-1">
-                        <label className="min-w-fit md:text-[17px] text-md mr-2 text-black">
-                          Date of Birth:
-                        </label>
+                      <div className="w-full">
+                        <label className={LABEL_CLS}>Date of Birth<RequiredMark /></label>
                         <input
                           type="date"
                           name="dob"
@@ -677,6 +675,7 @@ const RegistrationForm = () => {
                       <FieldError msg={errors.dob} />
                     </div>
                     <div className="w-full" {...errAttr("motherName")}>
+                      <label className={LABEL_CLS}>Mother's Name<RequiredMark /></label>
                       <input
                         type="text"
                         name="motherName"
@@ -689,6 +688,7 @@ const RegistrationForm = () => {
                       <FieldError msg={errors.motherName} />
                     </div>
                     <div className="w-full lg:col-span-2" {...errAttr("address")}>
+                      <label className={LABEL_CLS}>Address<RequiredMark /></label>
                       <textarea
                         name="address"
                         value={formData.address}
@@ -701,6 +701,7 @@ const RegistrationForm = () => {
                       <FieldError msg={errors.address} />
                     </div>
                     <div className="w-full" {...errAttr("pincode")}>
+                      <label className={LABEL_CLS}>Pincode<RequiredMark /></label>
                       <input
                         type="text"
                         inputMode="numeric"
@@ -727,6 +728,7 @@ const RegistrationForm = () => {
                   <h3 className={headingCls}>Student Educational Details</h3>
                   <div className="flex flex-col gap-3 sm:gap-4 w-full lg:grid lg:grid-cols-2">
                     <div className="w-full order-1" {...errAttr("standard")}>
+                      <label className={LABEL_CLS}>Standard<RequiredMark /></label>
                       <select
                         name="standard"
                         value={formData.standard}
@@ -744,10 +746,8 @@ const RegistrationForm = () => {
                     </div>
 
                     {/* Auto-filled Previous Year Field */}
-                    <div className="w-full flex flex-row items-center gap-1 order-2">
-                      <label className="min-w-fit md:text-[17px] text-md mr-2 text-gray-600">
-                        Previous Year:
-                      </label>
+                    <div className="w-full order-2">
+                      <label className={LABEL_CLS}>Previous Year</label>
                       <input
                         type="text"
                         name="previousYear"
@@ -760,6 +760,7 @@ const RegistrationForm = () => {
 
                     {/* Branch/Medium select — always visible, disabled until a standard is chosen */}
                     <div className="w-full order-3" {...errAttr("branch")}>
+                      <label className={LABEL_CLS}>{formData.branchType === "GROUP" ? "Group" : "Medium"}<RequiredMark /></label>
                       <select
                         name="branch"
                         value={formData.branch}
@@ -791,6 +792,7 @@ const RegistrationForm = () => {
                     </div>
 
                     <div className="w-full order-4" {...errAttr("preYearPercent")}>
+                      <label className={LABEL_CLS}>Previous Year Percentage<RequiredMark /></label>
                       <input
                         type="number"
                         inputMode="decimal"
@@ -808,6 +810,7 @@ const RegistrationForm = () => {
                     </div>
 
                     <div className="w-full lg:col-span-2 order-5" {...errAttr("schoolCollege")}>
+                      <label className={LABEL_CLS}>School / College Name<RequiredMark /></label>
                       <input
                         type="text"
                         name="schoolCollege"
@@ -826,6 +829,7 @@ const RegistrationForm = () => {
                   <h3 className={headingCls}>Student Contact Details</h3>
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 w-full">
                     <div className="w-full" {...errAttr("email")}>
+                      <label className={LABEL_CLS}>Student Email<RequiredMark /></label>
                       <input
                         type="email"
                         inputMode="email"
@@ -847,6 +851,10 @@ const RegistrationForm = () => {
                     </div>
                     {["studentNo", "parentsNo"].map((field) => (
                       <div className="w-full" key={field} {...errAttr(field)}>
+                        <label className={LABEL_CLS}>
+                          {field === "studentNo" ? "Student Mobile No." : "Parents Mobile No."}
+                          <RequiredMark />
+                        </label>
                         <input
                           type="tel"
                           inputMode="numeric"
@@ -871,6 +879,7 @@ const RegistrationForm = () => {
                       </div>
                     ))}
                     <div className="w-full" {...errAttr("appNo")}>
+                      <label className={LABEL_CLS}>App. No<RequiredMark /></label>
                       <select
                         name="appNo"
                         value={formData.appNo}
@@ -893,6 +902,7 @@ const RegistrationForm = () => {
                     </div>
 
                     <div className="w-full lg:col-span-2" {...errAttr("notificationNo")}>
+                      <label className={LABEL_CLS}>Notification No<RequiredMark /></label>
                       <select
                         name="notificationNo"
                         value={formData.notificationNo}
@@ -922,6 +932,7 @@ const RegistrationForm = () => {
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 w-full">
                     <div className="w-full" {...errAttr("examCentre")}>
                       <CustomSelect
+                        label="Exam Centre"
                         options={examCentres}
                         value={selectedExamCentre}
                         onChange={(v) => {
@@ -936,10 +947,8 @@ const RegistrationForm = () => {
                     </div>
 
                     {/* Auto-filled Exam Year Field */}
-                    <div className="w-full flex flex-row items-center gap-1">
-                      <label className="min-w-fit md:text-[17px] text-md mr-2 text-gray-600">
-                        Exam Year:
-                      </label>
+                    <div className="w-full">
+                      <label className={LABEL_CLS}>Exam Year</label>
                       <input
                         type="text"
                         name="examYear"
@@ -958,10 +967,8 @@ const RegistrationForm = () => {
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 w-full">
                     {/* Payment Standard field is hidden but logic remains */}
 
-                    <div className="w-full flex flex-row items-center gap-1">
-                      <label className=" min-w-fit md:text-[17px] text-md mr-2 text-gray-600">
-                        Total Amount:{" "}
-                      </label>
+                    <div className="w-full">
+                      <label className={LABEL_CLS}>Total Amount</label>
                       <input
                         type="number"
                         value={formData.totalamount}
@@ -974,6 +981,7 @@ const RegistrationForm = () => {
                       />
                     </div>
                     <div className="w-full" {...errAttr("amountPaid")}>
+                      <label className={LABEL_CLS}>Amount Paid<RequiredMark /></label>
                       <input
                         type="number"
                         inputMode="numeric"
@@ -991,10 +999,8 @@ const RegistrationForm = () => {
                       />
                       <FieldError msg={errors.amountPaid} />
                     </div>
-                    <div className="w-full flex flex-row items-center gap-1">
-                      <label className=" min-w-fit md:text-[17px] text-md mr-2 text-gray-600">
-                        Amount Remaining:{" "}
-                      </label>
+                    <div className="w-full">
+                      <label className={LABEL_CLS}>Amount Remaining</label>
                       <input
                         type="number"
                         name="amountRemaining"
@@ -1026,6 +1032,7 @@ const RegistrationForm = () => {
                     />
                     */}
                     <div className="w-full" {...errAttr("modeOfPayment")}>
+                      <label className={LABEL_CLS}>Payment Mode<RequiredMark /></label>
                       <select
                         name="modeOfPayment"
                         value={formData.modeOfPayment}
@@ -1043,10 +1050,8 @@ const RegistrationForm = () => {
                     </div>
 
                     <div className="w-full" {...errAttr("dueDate")}>
-                      <div className="w-full flex flex-row items-center gap-1">
-                        <label className="min-w-fit md:text-[17px] text-md mr-2 text-black">
-                          Due Date:
-                        </label>
+                      <div className="w-full">
+                        <label className={LABEL_CLS}>Due Date<RequiredMark /></label>
                         <input
                           disabled={isPaidInFull}
                           type="date"
@@ -1170,6 +1175,7 @@ const RegistrationForm = () => {
                   <h3 className={headingCls}>Signature</h3>
                   <div className="space-y-3">
                     <div className="w-full md:w-1/2" {...errAttr("signerName")}>
+                      <label className={LABEL_CLS}>Signer Name (Student / Parent)<RequiredMark /></label>
                       <input
                         type="text"
                         name="signerName"

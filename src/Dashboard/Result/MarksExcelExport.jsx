@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import * as XLSX from "xlsx";
 import api from "../../Api";
+import notify from "../../utils/notify";
+import { LABEL_CLS, fieldCls } from "../Generic/FormControls";
 
 const MarksExcelExport = () => {
   const [examCentres, setExamCentres] = useState([]);
@@ -105,7 +107,7 @@ const MarksExcelExport = () => {
   /* ------------ Export Logic ------------ */
   const handleExport = async () => {
     if (!standard || !examYear) {
-      alert("Please select Standard and Exam Year!");
+      notify.warn("Please select Standard and Exam Year!");
       return;
     }
 
@@ -123,7 +125,7 @@ const MarksExcelExport = () => {
 
       const students = response.data || [];
       if (!students.length) {
-        alert("No students found!");
+        notify.info("No students found!");
         setLoading(false);
         return;
       }
@@ -210,10 +212,10 @@ const MarksExcelExport = () => {
       const fileName = `Marks_${standard}_${examCentre || "AllCentres"}_${examYear}.xlsx`;
       XLSX.writeFile(wb, fileName);
 
-      alert("Excel exported successfully!");
+      notify.success("Excel exported successfully!");
     } catch (err) {
       console.error(err);
-      alert("Export failed");
+      notify.error("Export failed");
     } finally {
       setLoading(false);
       setExportProgress("");
@@ -239,12 +241,12 @@ const MarksExcelExport = () => {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {/* Exam Centre */}
           <div>
-            <label className="mb-1.5 block text-sm font-semibold text-gray-900">
+            <label className={LABEL_CLS}>
               Exam Centre{" "}
               <span className="font-normal text-gray-500">(Optional)</span>
             </label>
             <select
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-green-500/20"
+              className={fieldCls(false)}
               value={examCentre}
               onChange={(e) => setExamCentre(e.target.value)}
               disabled={loading}
@@ -263,11 +265,11 @@ const MarksExcelExport = () => {
 
           {/* Standard */}
           <div>
-            <label className="mb-1.5 block text-sm font-semibold text-gray-900">
+            <label className={LABEL_CLS}>
               Standard <span className="text-red-500">*</span>
             </label>
             <select
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-green-500/20"
+              className={fieldCls(false)}
               value={standard}
               onChange={(e) => setStandard(e.target.value)}
               disabled={loading}
@@ -280,11 +282,11 @@ const MarksExcelExport = () => {
 
           {/* Exam Year */}
           <div>
-            <label className="mb-1.5 block text-sm font-semibold text-gray-900">
+            <label className={LABEL_CLS}>
               Exam Year <span className="text-red-500">*</span>
             </label>
             <select
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-green-500/20"
+              className={fieldCls(false)}
               value={examYear}
               onChange={(e) => setExamYear(e.target.value)}
               disabled={loading}

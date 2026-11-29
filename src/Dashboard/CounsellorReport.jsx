@@ -9,7 +9,11 @@ import CustomSelect from "./Generic/CustomSelect";
 import CustomMultiSelect from "./Generic/CustomMultiSelect";
 import DataTable from "./Generic/DataTable";
 import Pagination from "./Generic/Pagination";
+import Button from "./Generic/Button";
+import Tabs from "./Generic/Tabs";
+import { DateRangeFilter, FilterInput, FilterPanel } from "./Generic/FilterControls";
 import { Users, DollarSign, TrendingUp, Clock, PlayCircle, UserCheck, Users2 } from "lucide-react";
+import notify from "../utils/notify";
 
 // ─── Stat card ───────────────────────────────────────────────────────────────
 const StatCard = ({ title, value, icon: Icon }) => (
@@ -153,14 +157,14 @@ const CounsellorReport = () => {
     const isCustomRange = fromDate || toDate;
     if (isCustomRange) {
       if (fromDate && toDate && fromDate > toDate) {
-        alert("From Date cannot be after To Date");
+        notify.warn("From Date cannot be after To Date");
         return null;
       }
       if (fromDate) params.fromDate = fromDate;
       if (toDate) params.toDate = toDate;
     } else {
       if (month && !year) {
-        alert("Enter the year for the selected month, or clear the month to see all data");
+        notify.warn("Enter the year for the selected month, or clear the month to see all data");
         return null;
       }
       if (year) params.year = year;
@@ -199,7 +203,7 @@ const CounsellorReport = () => {
       setTotals(res.data.totals || emptyTotals);
     } catch (err) {
       console.error(err);
-      if (requestId === requestRef.current) alert(err.response?.data?.message || "Couldn't load the report");
+      if (requestId === requestRef.current) notify.error(err.response?.data?.message || "Couldn't load the report");
     } finally {
       if (requestId === requestRef.current) setLoading(false);
     }
@@ -221,7 +225,7 @@ const CounsellorReport = () => {
       allRows = res.data.rows || [];
     } catch (err) {
       console.error(err);
-      alert(err.response?.data?.message || "Couldn't export the report");
+      notify.error(err.response?.data?.message || "Couldn't export the report");
       return;
     } finally {
       setExporting(false);
@@ -264,7 +268,7 @@ const CounsellorReport = () => {
     }
 
     if (rowsToExport.length === 0) {
-      alert("No data to export");
+      notify.info("No data to export");
       return;
     }
 
@@ -311,153 +315,94 @@ const CounsellorReport = () => {
 
   return (
     <div className="container bg-white mx-auto p-4">
-      <h1 className="text-3xl font-bold text-center mb-6">Performance Report</h1>
+      <h1 className="text-3xl text-center font-bold text-primary mb-6">Performance Report</h1>
 
       {/* ── Sub-page Tabs ── */}
-      <div className="flex border-b border-gray-200 mb-6 gap-2">
-        <button
-          onClick={() => setActiveTab("counsellor")}
-          className={`flex items-center gap-2 py-3 px-6 font-semibold text-sm rounded-t-lg transition-all ${
-            activeTab === "counsellor"
-              ? "bg-blue-600 text-white shadow"
-              : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-          }`}
-        >
-          <UserCheck className="w-4 h-4" />
-          Counsellor Report
-        </button>
-
-        {showSubAdminTab && (
-          <button
-            onClick={() => setActiveTab("sub-admin")}
-            className={`flex items-center gap-2 py-3 px-6 font-semibold text-sm rounded-t-lg transition-all ${
-              activeTab === "sub-admin"
-                ? "bg-blue-600 text-white shadow"
-                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-            }`}
-          >
-            <Users2 className="w-4 h-4" />
-            Sub-Admin Report
-          </button>
-        )}
-      </div>
+      <Tabs
+        value={activeTab}
+        onChange={setActiveTab}
+        items={[
+          { value: "counsellor", label: "Counsellor Report", icon: <UserCheck className="w-4 h-4" /> },
+          { value: "sub-admin", label: "Sub-Admin Report", icon: <Users2 className="w-4 h-4" />, hidden: !showSubAdminTab },
+        ]}
+      />
 
       {/* ── Filters ── */}
-      <div className="bg-white p-4 rounded-lg shadow border mb-6 flex flex-wrap gap-3 justify-start items-end">
-        {/* Year */}
-        <div className="flex flex-col gap-1">
-          <label className="text-xs font-medium text-gray-600">Year</label>
-          <input
-            type="number"
-            value={year}
-            onChange={(e) => setYear(e.target.value)}
-            className="border p-2 rounded w-28"
-            placeholder="All years"
-          />
-        </div>
+      <FilterPanel
+        actions={
+          <>
+            <Button onClick={handleSearch} loading={loading} className="w-full sm:w-auto">
+              Search
+            </Button>
+            <Button variant="success" onClick={handleExportExcel} loading={exporting} className="w-full sm:w-auto">
+              Export Excel
+            </Button>
+          </>
+        }
+      >
+        <FilterInput
+          label="Year"
+          type="number"
+          inputMode="numeric"
+          min="2000"
+          max="2100"
+          value={year}
+          onChange={setYear}
+          onWheel={(e) => e.currentTarget.blur()}
+          placeholder="All years"
+        />
 
-        {/* Month */}
-        <div className="flex flex-col gap-1">
-          <label className="text-xs font-medium text-gray-600">Month</label>
-          <CustomSelect
-            options={monthOptions}
-            value={monthOptions.find((m) => m.value === month) || null}
-            onChange={(val) => setMonth(val?.value || "")}
-            placeholder="All months"
-            isRequired={false}
-          />
-        </div>
+        <CustomSelect
+          label="Month"
+          options={monthOptions}
+          value={monthOptions.find((m) => m.value === month) || null}
+          onChange={(val) => setMonth(val?.value || "")}
+          placeholder="All months"
+          isRequired={false}
+        />
 
-        {/* From Date */}
-        <div className="flex flex-col gap-1">
-          <label className="text-xs font-medium text-gray-600">From Date</label>
-          <input
-            type="date"
-            value={fromDate}
-            onChange={(e) => setFromDate(e.target.value)}
-            className="border p-2 rounded"
-          />
-        </div>
+        <DateRangeFilter from={fromDate} to={toDate} onFromChange={setFromDate} onToChange={setToDate} />
 
-        {/* To Date */}
-        <div className="flex flex-col gap-1">
-          <label className="text-xs font-medium text-gray-600">To Date</label>
-          <input
-            type="date"
-            value={toDate}
-            onChange={(e) => setToDate(e.target.value)}
-            className="border p-2 rounded"
-          />
-        </div>
+        <CustomMultiSelect
+          label="Exam Year"
+          options={examYearOptions}
+          value={selectedExamYears}
+          onChange={setSelectedExamYears}
+          isRequired={false}
+          placeholder="All exam years"
+        />
 
-        {/* Exam Year */}
-        <div className="flex flex-col gap-1">
-          <CustomMultiSelect
-            label="Exam Year"
-            options={examYearOptions}
-            value={selectedExamYears}
-            onChange={setSelectedExamYears}
-            isRequired={false}
-            placeholder="All exam years"
-          />
-        </div>
+        <CustomMultiSelect
+          label="Exam Centre"
+          options={examCenterOptions}
+          value={selectedExamCentres}
+          onChange={setSelectedExamCentres}
+          isRequired={false}
+          placeholder="All exam centres"
+        />
 
-        {/* Exam Centre */}
-        <div className="flex flex-col gap-1">
-          <CustomMultiSelect
-            label="Exam Centre"
-            options={examCenterOptions}
-            value={selectedExamCentres}
-            onChange={setSelectedExamCentres}
-            isRequired={false}
-            placeholder="All exam centres"
-          />
-        </div>
-
-        {/* TAB 1 FILTER: Counsellor Multi-Select */}
+        {/* Tab 1: counsellor filter */}
         {activeTab === "counsellor" && (
-          <div className="flex flex-col gap-1">
-            <CustomMultiSelect
-              label="Counsellor"
-              options={counsellorOptions}
-              value={selectedCounsellors}
-              onChange={setSelectedCounsellors}
-              placeholder="Filter by Counsellor"
-            />
-          </div>
+          <CustomMultiSelect
+            label="Counsellor"
+            options={counsellorOptions}
+            value={selectedCounsellors}
+            onChange={setSelectedCounsellors}
+            placeholder="Filter by Counsellor"
+          />
         )}
 
-        {/* TAB 2 FILTER: Sub-Admin Multi-Select (Admin role) */}
+        {/* Tab 2: sub-admin filter (admin only) */}
         {activeTab === "sub-admin" && isAdmin && (
-          <div className="flex flex-col gap-1">
-            <CustomMultiSelect
-              label="Sub-Admin"
-              options={subAdminOptions}
-              value={selectedSubAdmins}
-              onChange={setSelectedSubAdmins}
-              placeholder="Filter by Sub-Admin"
-            />
-          </div>
+          <CustomMultiSelect
+            label="Sub-Admin"
+            options={subAdminOptions}
+            value={selectedSubAdmins}
+            onChange={setSelectedSubAdmins}
+            placeholder="Filter by Sub-Admin"
+          />
         )}
-
-        {/* Action Buttons */}
-        <div className="flex gap-2">
-          <button
-            onClick={handleSearch}
-            disabled={loading}
-            className="bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700 transition disabled:opacity-50 font-medium"
-          >
-            {loading ? "Loading..." : "Search"}
-          </button>
-          <button
-            onClick={handleExportExcel}
-            disabled={exporting}
-            className="bg-green-600 text-white px-5 py-2 rounded-lg hover:bg-green-700 transition font-medium disabled:opacity-50"
-          >
-            {exporting ? "Exporting..." : "Export Excel"}
-          </button>
-        </div>
-      </div>
+      </FilterPanel>
 
       {/* ── Stat cards ── */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">

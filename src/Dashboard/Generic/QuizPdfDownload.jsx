@@ -3,6 +3,7 @@ import api from "../../Api";
 import { Download } from "lucide-react";
 import html2pdf from "html2pdf.js";
 import StudentQuizPdf from "../Quizz/StudentQuizPdf";
+import notify from "../../utils/notify";
 
 const PDF_CAPTURE_WIDTH = 800;
 const IMG_BASE_URL = import.meta.env.VITE_IMG_URL || "";
@@ -85,7 +86,7 @@ const QuizPdfDownload = ({ studentQuizId, className = "" }) => {
         .save();
     } catch (err) {
       console.error("PDF download error:", err);
-      alert(err.response?.data?.message || "Error generating PDF");
+      notify.error(err.response?.data?.message || "Error generating PDF");
     } finally {
       setPdfData(null);
       setIsDownloading(false);

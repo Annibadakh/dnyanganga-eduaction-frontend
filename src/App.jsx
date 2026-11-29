@@ -17,27 +17,13 @@ import Loader from "./Pages/Loader";
 import LandingLayout from "./LandingLayout";
 import Main from "./Pages/Main";
 import Login from "./Components/Login";
-import Quizz from "./Dashboard/Quizz";
-import CounsellorReport from "./Dashboard/CounsellorReport";
 import StudentLogin from "./Components/StudentLogin";
-import StudentQuizPlay from "./Dashboard/Student/StudentQuizPlay";
-import PracticeTest from "./Dashboard/Student/PracticeTest";
-import StudentAllQuizzes from "./Dashboard/Student/StudentAllQuizzes";
-import StudentQuizView from "./Dashboard/Student/StudentQuizView";
-import StudentQuizResult from "./Dashboard/Student/StudentQuizResult";
-import StudentQuizzDashboard from "./Dashboard/Student/StudentQuizzDashboard";
-import StudentDocuments from "./Dashboard/Student/StudentDocuments";
-import ChapterManager from "./Dashboard/QuestionBank/ChapterManager";
-import StudentSubjects from "./Dashboard/Student/QuestionBank/StudentSubjects";
-import StudentChapters from "./Dashboard/Student/QuestionBank/StudentChapters";
-import StudentQuestions from "./Dashboard/Student/QuestionBank/StudentQuestions";
 import {
   counsellorLikeRoles,
   paymentTableAccess,
   reportAccess,
   challanViewAccess,
   challanCreateAccess,
-  packageStickerAccess,
   packageStockAccess,
   registrationTableAccess,
   adminControlsAccess,
@@ -107,7 +93,6 @@ const VisitingForm = lazy(() => import("./Dashboard/Visiting/VisitingForm"));
 const VisitingTable = lazy(() => import("./Dashboard/Visiting/VisitingTable"));
 const ChallanList = lazy(() => import("./Dashboard/Packages/ChallanList"));
 const ChallanForm = lazy(() => import("./Dashboard/Packages/ChallanForm"));
-const PackageStickers = lazy(() => import("./Dashboard/Packages/PackageStickers"));
 const PackageStock = lazy(() => import("./Dashboard/Packages/PackageStock"));
 const CounsellorCollection = lazy(
   () => import("./Dashboard/Collection/CounsellorCollection"),
@@ -117,6 +102,21 @@ const CounsellorCollection = lazy(
 const CaStudents = lazy(() => import("./Dashboard/CA/CaStudents"));
 
 ////// student dashboard
+
+// Loaded only when opened (they pull in charts, math editor, PDF and Excel libraries)
+const Quizz = lazy(() => import("./Dashboard/Quizz"));
+const CounsellorReport = lazy(() => import("./Dashboard/CounsellorReport"));
+const StudentQuizPlay = lazy(() => import("./Dashboard/Student/StudentQuizPlay"));
+const PracticeTest = lazy(() => import("./Dashboard/Student/PracticeTest"));
+const StudentAllQuizzes = lazy(() => import("./Dashboard/Student/StudentAllQuizzes"));
+const StudentQuizView = lazy(() => import("./Dashboard/Student/StudentQuizView"));
+const StudentQuizResult = lazy(() => import("./Dashboard/Student/StudentQuizResult"));
+const StudentQuizzDashboard = lazy(() => import("./Dashboard/Student/StudentQuizzDashboard"));
+const StudentDocuments = lazy(() => import("./Dashboard/Student/StudentDocuments"));
+const ChapterManager = lazy(() => import("./Dashboard/QuestionBank/ChapterManager"));
+const StudentSubjects = lazy(() => import("./Dashboard/Student/QuestionBank/StudentSubjects"));
+const StudentChapters = lazy(() => import("./Dashboard/Student/QuestionBank/StudentChapters"));
+const StudentQuestions = lazy(() => import("./Dashboard/Student/QuestionBank/StudentQuestions"));
 
 const PageNotFound = lazy(() => import("./Pages/PageNotFound"));
 
@@ -357,13 +357,8 @@ function App() {
                   <Route path="quizz/*" element={<Quizz />} />
                 </Route>
 
-                <Route
-                  element={
-                    <ProtectedRoleBasedRoute allowedRoles={packageStickerAccess} />
-                  }
-                >
-                  <Route path="package-stickers" element={<PackageStickers />} />
-                </Route>
+                {/* Package stickers now open as a pop-up in Challan Management; keep old links working */}
+                <Route path="package-stickers" element={<Navigate to="/dashboard/chalan" replace />} />
               </Route>
             </Route>
 

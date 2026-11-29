@@ -1,6 +1,8 @@
 import { useState } from "react";
 import api from "../../Api";
 import Button from "../Generic/Button";
+import notify from "../../utils/notify";
+import { fieldCls } from "../Generic/FormControls";
 
 const AddChapterModal = ({ isOpen, onClose, subjectId, standardId, onSuccess }) => {
   const [name, setName] = useState("");
@@ -9,7 +11,7 @@ const AddChapterModal = ({ isOpen, onClose, subjectId, standardId, onSuccess }) 
   if (!isOpen) return null;
 
   const handleSubmit = async () => {
-    if (!name) return alert("Chapter name required");
+    if (!name) return notify.warn("Chapter name required");
 
     try {
       setLoading(true);
@@ -25,7 +27,7 @@ const AddChapterModal = ({ isOpen, onClose, subjectId, standardId, onSuccess }) 
       onClose();
     } catch (err) {
       console.error(err);
-      alert("Failed to add chapter");
+      notify.error("Failed to add chapter");
     } finally {
       setLoading(false);
     }
@@ -41,7 +43,7 @@ const AddChapterModal = ({ isOpen, onClose, subjectId, standardId, onSuccess }) 
           placeholder="Enter chapter name"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="w-full p-3 border rounded-lg mb-4"
+          className={fieldCls(false, "mb-4")}
         />
 
         <div className="flex justify-end gap-2">

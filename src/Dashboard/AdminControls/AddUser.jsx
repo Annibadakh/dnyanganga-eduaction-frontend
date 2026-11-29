@@ -5,9 +5,12 @@ import { useToast } from "../../useToast";
 import Pagination from "../Generic/Pagination";
 import DataTable from "../Generic/DataTable";
 import CustomMultiSelect from "../Generic/CustomMultiSelect";
+import { FilterSearch, FilterSelect } from "../Generic/FilterControls";
 import { useAuth } from "../../Context/AuthContext";
 import UserForm from "./UserForm";
 import UserBatchModal from "./UserBatchModal";
+import confirmDialog from "../Generic/ConfirmDialog";
+import usePagedLoad, { useLatestRequest } from "../../utils/usePagedLoad";
 
 const AddUser = () => {
   const { getCounsellor } = useContext(DashboardContext);
@@ -45,13 +48,13 @@ const AddUser = () => {
     return () => clearTimeout(timer);
   }, [search]);
 
-  useEffect(() => {
-    fetchUsers();
-  }, [currentPage, itemsPerPage, debouncedSearch, selectedStatus, selectedSubAdmins, selectedBatches]);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [selectedStatus, selectedSubAdmins, selectedBatches]);
+  // Load once per change (a filter change on a later page only goes back to page 1)
+  usePagedLoad(() => fetchUsers(), {
+    page: currentPage,
+    setPage: setCurrentPage,
+    filters: [debouncedSearch, selectedStatus, selectedSubAdmins, selectedBatches],
+    extra: [itemsPerPage],
+  });
 
   // All batches (active + inactive): the filter and the Add Batch list; the user form offers the active ones
   const fetchBatches = () =>
@@ -72,7 +75,9 @@ const AddUser = () => {
       .catch((err) => console.error("Error fetching sub-admins", err));
   }, [isAdmin]);
 
+  const nextRequest = useLatestRequest();
   const fetchUsers = () => {
+    const isLatest = nextRequest();
     api
       .get("/admin/getUserWithDetails", {
         params: {
@@ -91,6 +96,7 @@ const AddUser = () => {
         },
       })
       .then((res) => {
+        if (!isLatest()) return; // an older request answered late
         setUsers(res.data.data);
 
         setCurrentPage(res.data.pagination.currentPage);
@@ -102,10 +108,9 @@ const AddUser = () => {
       });
   };
 
-  const handleDelete = (uuid) => {
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this user?\nIf user has no registration then user get deleted else deactivated !!",
-    );
+  const handleDelete = async (uuid) => {
+    const confirmed = await confirmDialog({ title: "Delete user", variant: "danger", confirmText: "Delete", message: 
+      "Are you sure you want to delete this user?\nA user who has registrations is deactivated instead of deleted." });
 
     if (!confirmed) return;
     setUpdateLoader(uuid);
@@ -282,33 +287,24 @@ const AddUser = () => {
       <div className="mt-6 md:p-6 p-2 bg-white shadow-custom">
         <div className="overflow-x-auto">
           <div className="flex flex-col md:flex-row md:items-end gap-4 mb-2">
-            <div className="w-full md:w-80">
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Search
-              </label>
-              <input
-                type="text"
-                placeholder="Search by name, email, contact..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="border rounded-lg px-3 h-[42px] w-full text-sm"
-              />
-            </div>
+            <FilterSearch
+              className="md:w-80"
+              value={search}
+              onChange={setSearch}
+              placeholder="Search by name, email, contact..."
+            />
 
-            <div className="w-full md:w-48">
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Status
-              </label>
-              <select
-                value={selectedStatus}
-                onChange={(e) => setSelectedStatus(e.target.value)}
-                className="w-full px-3 h-[42px] text-sm border border-gray-300 rounded-lg bg-white cursor-pointer"
-              >
-                <option value="">All Status</option>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-              </select>
-            </div>
+            <FilterSelect
+              className="md:w-48"
+              label="Status"
+              value={selectedStatus}
+              onChange={setSelectedStatus}
+              placeholder="All Status"
+              options={[
+                { value: "active", label: "Active" },
+                { value: "inactive", label: "Inactive" },
+              ]}
+            />
 
             {isAdmin && (
               <div className="w-full md:w-80">

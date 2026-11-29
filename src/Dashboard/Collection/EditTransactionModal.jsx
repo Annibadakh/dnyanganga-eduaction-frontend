@@ -5,6 +5,10 @@ import { FileUploadHook } from "../FileUpload/FileUploadHook";
 import FileUpload from "../FileUpload/FileUpload";
 import {useToast} from "../../useToast";
 import { fileUrl } from "../../utils/fileUrl";
+import { todayISO, paymentEntryError } from "../../utils/validators";
+import Button from "../Generic/Button";
+import { Input, Select } from "../Generic/FormControls";
+import { REMARK_FORM_OPTIONS } from "./collectionOptions";
 
 
 const EditTransactionModal = ({ isOpen, onClose, transaction, onSuccess }) => {
@@ -71,13 +75,14 @@ const EditTransactionModal = ({ isOpen, onClose, transaction, onSuccess }) => {
     setError("");
 
     const amount = parseFloat(formData.amountPaid);
-    if (!amount || amount <= 0) {
-      setError("Enter a valid amount.");
-      return;
-    }
-
-    if (!formData.paymentDate) {
-      setError("Please select a payment date.");
+    const entryError = paymentEntryError({
+      amount: formData.amountPaid,
+      date: formData.paymentDate,
+      remark: formData.remark,
+      customRemark: formData.customRemark,
+    });
+    if (entryError) {
+      setError(entryError);
       return;
     }
 
@@ -85,7 +90,7 @@ const EditTransactionModal = ({ isOpen, onClose, transaction, onSuccess }) => {
     try {
       const updateData = {
         amountPaid: amount,
-        remark: formData.customRemark ? `Other: ${formData.customRemark}` : formData.remark,
+        remark: formData.remark === "Other" ? `Other: ${(formData.customRemark || "").trim()}` : formData.remark,
         paymentDate: formData.paymentDate,
       };
 
@@ -261,62 +266,43 @@ const EditTransactionModal = ({ isOpen, onClose, transaction, onSuccess }) => {
 
                     {/* Transaction Details Form */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {/* Amount */}
-                      <div>
-                        <label className="block mb-2 font-medium text-sm">Amount</label>
-                        <input
-                          type="number"
-                          name="amountPaid"
-                          min="1"
-                          step="0.01"
-                          value={formData.amountPaid}
-                          onWheel={(e) => e.target.blur()}
-                          onChange={handleChange}
-                          className="w-full p-2 border rounded-md text-sm"
-                          placeholder="Enter amount"
-                          required
-                        />
-                      </div>
-
-                      {/* Payment Date */}
-                      <div>
-                        <label className="block mb-2 font-medium text-sm">Payment Date</label>
-                        <input
-                          type="date"
-                          name="paymentDate"
-                          value={formData.paymentDate}
-                          onChange={handleChange}
-                          className="w-full p-2 border rounded-md text-sm"
-                          required
-                        />
-                      </div>
-
-                      {/* Remark Dropdown */}
+                      <Input
+                        label="Amount"
+                        type="number"
+                        name="amountPaid"
+                        min="1"
+                        step="0.01"
+                        value={formData.amountPaid}
+                        onChange={handleChange}
+                        placeholder="Enter amount"
+                        required
+                      />
+                      <Input
+                        label="Payment Date"
+                        type="date"
+                        name="paymentDate"
+                        value={formData.paymentDate}
+                        max={todayISO()}
+                        onChange={handleChange}
+                        required
+                      />
                       <div className="sm:col-span-2">
-                        <label className="block mb-2 font-medium text-sm">Remark</label>
-                        <select
+                        <Select
+                          label="Remark"
                           name="remark"
                           value={formData.remark}
                           onChange={handleChange}
-                          className="w-full p-2 border rounded-md text-sm"
+                          placeholder="Select Remark"
+                          options={REMARK_FORM_OPTIONS}
                           required
-                        >
-                          <option value="" disabled>Select Remark</option>
-                          <option value="Dnyanganga Axis Bank">Dnyanganga Axis Bank</option>
-                          <option value="Dnyanganga Yes Bank">Dnyanganga Yes Bank</option>
-                          <option value="Amol Sir Personal">Amol Sir Personal</option>
-                          <option value="Sagar Sir Personal">Sagar Sir Personal</option>
-                          <option value="Other">Other Account</option>
-                        </select>
-
-                        {/* Custom Remark Input */}
+                        />
+                        {/* "Other" needs the account name */}
                         {formData.remark === "Other" && (
-                          <input
-                            type="text"
+                          <Input
+                            wrapperClassName="mt-3"
                             name="customRemark"
                             maxLength="30"
-                            placeholder="Enter custom remark"
-                            className="mt-3 w-full p-2 border rounded-md text-sm"
+                            placeholder="Enter account name"
                             value={formData.customRemark}
                             onChange={handleChange}
                             required
@@ -326,28 +312,13 @@ const EditTransactionModal = ({ isOpen, onClose, transaction, onSuccess }) => {
                     </div>
 
                     {/* Submit Button */}
-                    <div className="flex justify-end gap-3 pt-4 border-t">
-                      <button
-                        type="button"
-                        onClick={handleClose}
-                        className="px-4 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600 transition-colors text-sm"
-                      >
+                    <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 pt-4 border-t">
+                      <Button variant="outline" onClick={handleClose}>
                         Cancel
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={submitLoader}
-                        className="px-6 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:opacity-50 transition-colors text-sm min-w-[120px] flex items-center justify-center"
-                      >
-                        {submitLoader ? (
-                          <span className="flex items-center">
-                            <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full mr-2"></span>
-                            Updating...
-                          </span>
-                        ) : (
-                          "Update Transaction"
-                        )}
-                      </button>
+                      </Button>
+                      <Button type="submit" variant="success" loading={submitLoader} className="min-w-[160px]">
+                        Update Transaction
+                      </Button>
                     </div>
                   </form>
                 </div>

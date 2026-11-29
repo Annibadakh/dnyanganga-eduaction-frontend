@@ -3,6 +3,7 @@ import { Eye, EyeOff } from "lucide-react";
 import CustomMultiSelect from "../../Dashboard/Generic/CustomMultiSelect";
 import { useToast } from "../../useToast";
 import videoApi, { apiMessage } from "../videoApi";
+import { LABEL_CLS, RequiredMark, fieldCls } from "../../Dashboard/Generic/FormControls";
 
 const NAME_REGEX = /^[A-Za-z][A-Za-z .']{1,99}$/;
 const EMAIL_REGEX = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
@@ -46,10 +47,7 @@ const VideoUserForm = ({ user, standardOptions, onCancel, onSaved }) => {
   const sectionCls = "mb-4 sm:mb-6 w-full border rounded-lg shadow-sm p-2 sm:p-4 lg:p-6";
   const headingCls = "text-base sm:text-lg font-semibold mb-3 sm:mb-4 text-tertiary";
   const errAttr = (name) => (errors[name] ? { "data-error": "true" } : {});
-  const inputCls = (name, extra = "") =>
-    `w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 text-sm sm:text-base ${
-      errors[name] ? "border-red-500 focus:ring-red-300" : "focus:ring-blue-300"
-    } ${extra}`;
+  const inputCls = (name, extra = "") => fieldCls(errors[name], extra);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -93,8 +91,12 @@ const VideoUserForm = ({ user, standardOptions, onCancel, onSaved }) => {
     }
   };
 
-  const passwordInput = (name, placeholder) => (
+  const passwordInput = (name, placeholder, label, required = true) => (
     <div className="w-full" {...errAttr(name)}>
+      <label className={LABEL_CLS}>
+        {label}
+        {required && <RequiredMark />}
+      </label>
       <div className="relative">
         <input
           type={showPassword ? "text" : "password"}
@@ -130,10 +132,12 @@ const VideoUserForm = ({ user, standardOptions, onCancel, onSaved }) => {
           <h3 className={headingCls}>User Details</h3>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 w-full">
             <div className="w-full" {...errAttr("name")}>
+              <label className={LABEL_CLS}>Name<RequiredMark /></label>
               <input type="text" name="name" value={formData.name} onChange={handleChange} placeholder="Enter Name" className={inputCls("name")} autoComplete="off" />
               <FieldError msg={errors.name} />
             </div>
             <div className="w-full" {...errAttr("email")}>
+              <label className={LABEL_CLS}>Email<RequiredMark /></label>
               <input
                 type="email"
                 inputMode="email"
@@ -147,6 +151,7 @@ const VideoUserForm = ({ user, standardOptions, onCancel, onSaved }) => {
               <FieldError msg={errors.email} />
             </div>
             <div className="w-full lg:col-span-2" {...errAttr("schoolName")}>
+              <label className={LABEL_CLS}>School Name<RequiredMark /></label>
               <input type="text" name="schoolName" value={formData.schoolName} onChange={handleChange} placeholder="Enter School Name" className={inputCls("schoolName")} autoComplete="off" />
               <FieldError msg={errors.schoolName} />
             </div>
@@ -170,8 +175,8 @@ const VideoUserForm = ({ user, standardOptions, onCancel, onSaved }) => {
           <h3 className={headingCls}>Login Details</h3>
           {editing && <p className="text-sm text-gray-500 mb-3">Leave the password empty to keep the current one.</p>}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 w-full">
-            {passwordInput("password", editing ? "New Password (optional)" : "Enter Password")}
-            {passwordInput("confirmPassword", "Confirm Password")}
+            {passwordInput("password", editing ? "Leave blank to keep the current one" : "Enter Password", editing ? "New Password (optional)" : "Password", !editing)}
+            {passwordInput("confirmPassword", "Re-enter Password", "Confirm Password", !editing)}
           </div>
           <label className="flex items-center gap-2 mt-4 text-sm sm:text-base cursor-pointer select-none">
             <input

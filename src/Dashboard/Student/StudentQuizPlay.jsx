@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import renderMathText from "../Generic/RenderMathText";
 import ImagePreview from "../Generic/ImagePreview";
+import confirmDialog from "../Generic/ConfirmDialog";
 
 const BATCH_SIZE = 10;
 
@@ -303,7 +304,7 @@ const StudentQuizPlay = ({ practice = false }) => {
   const handleSubmitQuiz = async (auto = false) => {
     if (submitCalled.current) return;
     if (!auto) {
-      const ok = window.confirm("Are you sure you want to submit the quiz?");
+      const ok = await confirmDialog({ title: "Submit quiz", confirmText: "Submit", message: "Are you sure you want to submit the quiz?" });
       if (!ok) return;
     }
     submitCalled.current = true;

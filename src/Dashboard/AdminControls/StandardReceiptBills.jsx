@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   XCircle,
 } from "lucide-react";
+import { RequiredMark } from "../Generic/FormControls";
 
 const inputCls = "w-full p-1.5 border border-gray-300 rounded text-sm";
 
@@ -428,7 +429,7 @@ function StandardReceiptBills() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
             <div>
               <label className="block mb-1 text-sm font-medium text-customblack">
-                Total Fees (totalFees)*
+                Total Fees<RequiredMark />
               </label>
               <input
                 type="number"

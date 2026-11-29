@@ -19,6 +19,9 @@ import {
 import renderMathText from "../Generic/RenderMathText";
 import MathEditor from "../Generic/MathEditor";
 import ImagePreview from "../Generic/ImagePreview";
+import notify from "../../utils/notify";
+import { LABEL_CLS, RequiredMark, fieldCls } from "../Generic/FormControls";
+import { FILTER_FIELD } from "../Generic/FilterControls";
 
 // ─── Badge ────────────────────────────────────────────────────────────────────
 const Badge = ({ value, map }) => {
@@ -135,8 +138,7 @@ const Field = ({ label, required, children, className = "" }) => (
   </div>
 );
 
-const inputCls =
-  "w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-200 transition bg-white";
+const inputCls = fieldCls();
 
 // ─── Question Form ────────────────────────────────────────────────────────────
 const QuestionForm = ({ chapter, initial, onSave, onClose }) => {
@@ -242,11 +244,11 @@ const QuestionForm = ({ chapter, initial, onSave, onClose }) => {
 
   const handleSave = async () => {
     if (!questionText.trim()) {
-      alert("Question text is required");
+      notify.warn("Question text is required");
       return;
     }
     if (correctAns.length === 0) {
-      alert("Select at least one correct answer");
+      notify.warn("Select at least one correct answer");
       return;
     }
     setSaving(true);
@@ -278,7 +280,7 @@ const QuestionForm = ({ chapter, initial, onSave, onClose }) => {
       onClose();
     } catch (err) {
       console.error(err);
-      alert("Error saving question");
+      notify.error("Error saving question");
     } finally {
       setSaving(false);
     }
@@ -361,7 +363,7 @@ const QuestionForm = ({ chapter, initial, onSave, onClose }) => {
       </FormSection>
 
       {/* ── Section 2: Question ── */}
-      <FormSection label="Question *">
+      <FormSection label={<>Question<RequiredMark /></>}>
         {/* Math editor */}
         <MathEditor
           value={questionText}
@@ -419,7 +421,7 @@ const QuestionForm = ({ chapter, initial, onSave, onClose }) => {
                   ${type === "SINGLE" ? "rounded-full" : "rounded"}
                   ${
                     correctAns.includes(opt.index)
-                      ? "bg-blue-600 border-blue-600 text-white"
+                      ? "bg-primary border-primary text-white"
                       : "border-gray-300 hover:border-blue-400"
                   }`}
               >
@@ -711,7 +713,7 @@ const QuestionManager = ({ chapter, onBack }) => {
       if (viewTarget?.id === deleteId) setViewTarget(null);
     } catch (err) {
       console.error(err);
-      alert(err.response?.data?.message || "Failed to delete question");
+      notify.error(err.response?.data?.message || "Failed to delete question");
     } finally {
       setDeleting(false);
       setDeleteId(null);
@@ -730,7 +732,7 @@ const QuestionManager = ({ chapter, onBack }) => {
       );
     } catch (err) {
       console.error(err);
-      alert(err.response?.data?.message || "Failed to update question status");
+      notify.error(err.response?.data?.message || "Failed to update question status");
     } finally {
       setStatusLoadingId(null);
     }
@@ -912,7 +914,7 @@ const QuestionManager = ({ chapter, onBack }) => {
       {/* ── Use In Filter ── */}
       <div className="flex justify-end mb-3">
         <div className="w-full sm:w-64">
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className={LABEL_CLS}>
             Use In
           </label>
           <select
@@ -921,7 +923,7 @@ const QuestionManager = ({ chapter, onBack }) => {
               setUsageFilter(e.target.value);
               setCurrentPage(1);
             }}
-            className="w-full px-3 h-[42px] text-sm border border-gray-300 rounded-lg bg-white cursor-pointer"
+            className={`${FILTER_FIELD} cursor-pointer`}
           >
             <option value="">All</option>
             <option value="0">Quiz only</option>

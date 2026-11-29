@@ -3,9 +3,10 @@ import api from "../../Api";
 import { useToast } from "../../useToast";
 import Button from "../Generic/Button";
 import { Save, Landmark } from "lucide-react";
+import { LABEL_CLS, RequiredMark, fieldCls } from "../Generic/FormControls";
 
-const labelCls = "block mb-2 text-sm font-medium text-customblack";
-const inputCls = "w-full p-2 border border-gray-300 rounded";
+const labelCls = LABEL_CLS;
+const inputCls = fieldCls();
 
 const emptyBankForm = {
   accountName: "",
@@ -83,7 +84,7 @@ function GSTReceiptManagement() {
         )}
         <form onSubmit={handleBankSave} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className={labelCls}>Account Holder Name*</label>
+            <label className={labelCls}>Account Holder Name<RequiredMark /></label>
             <input
               type="text"
               value={bankForm.accountName}
@@ -95,7 +96,7 @@ function GSTReceiptManagement() {
             />
           </div>
           <div>
-            <label className={labelCls}>Account Number*</label>
+            <label className={labelCls}>Account Number<RequiredMark /></label>
             <input
               type="text"
               value={bankForm.accountNum}
@@ -107,7 +108,7 @@ function GSTReceiptManagement() {
             />
           </div>
           <div>
-            <label className={labelCls}>IFSC Code*</label>
+            <label className={labelCls}>IFSC Code<RequiredMark /></label>
             <input
               type="text"
               value={bankForm.ifscCode}
@@ -131,7 +132,7 @@ function GSTReceiptManagement() {
             />
           </div>
           <div>
-            <label className={labelCls}>Bank Name*</label>
+            <label className={labelCls}>Bank Name<RequiredMark /></label>
             <input
               type="text"
               value={bankForm.bankName}
@@ -143,7 +144,7 @@ function GSTReceiptManagement() {
             />
           </div>
           <div>
-            <label className={labelCls}>Branch Name*</label>
+            <label className={labelCls}>Branch Name<RequiredMark /></label>
             <input
               type="text"
               value={bankForm.branchName}

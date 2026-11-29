@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { useToast } from "../../useToast";
 import videoApi, { apiMessage } from "../videoApi";
+import { FILTER_FIELD } from "../../Dashboard/Generic/FilterControls";
 
 // Admin → Videos → Add Topic: add a topic to a standard, rename it, activate / deactivate it.
 // Topics are never deleted (videos point at them) — an inactive topic can't be picked for
@@ -71,7 +72,7 @@ const VideoTopicModal = ({ topics, standardOptions, onClose, onChanged }) => {
           <select
             value={standardId}
             onChange={(e) => setStandardId(e.target.value)}
-            className="w-full px-3 h-[42px] text-sm border border-gray-300 rounded-lg bg-white cursor-pointer"
+            className={`${FILTER_FIELD} cursor-pointer`}
           >
             <option value="">Select standard</option>
             {standardOptions.map((o) => (
@@ -87,7 +88,7 @@ const VideoTopicModal = ({ topics, standardOptions, onClose, onChanged }) => {
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Enter Topic Title"
               maxLength={100}
-              className="w-full sm:flex-1 px-3 h-[42px] border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-300"
+              className={`${FILTER_FIELD} sm:flex-1`}
             />
             <button
               type="submit"

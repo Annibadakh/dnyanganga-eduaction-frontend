@@ -175,3 +175,38 @@ export const validateStep2 = ({ formData, studentPhotoSaved, bookPhotoSaved, isP
   }
   return errors;
 };
+
+// ---------------- Student edit: same rules as registration, without payment ----------------
+const STUDENT_INFO_FIELDS = [
+  "studentName",
+  "gender",
+  "dob",
+  "motherName",
+  "address",
+  "pincode",
+  "standard",
+  "branch",
+  "preYearPercent",
+  "schoolCollege",
+  "email",
+  "studentNo",
+  "parentsNo",
+  "appNo",
+  "notificationNo",
+  "examCentre",
+];
+const studentInfoSchema = step1Schema.pick(STUDENT_INFO_FIELDS);
+
+// → { fieldName: message } (empty object when valid)
+export const validateStudentInfo = async (formData) => {
+  try {
+    await studentInfoSchema.validate(formData, { abortEarly: false });
+    return {};
+  } catch (err) {
+    const errors = {};
+    (err.inner || []).forEach((e) => {
+      if (e.path && !errors[e.path]) errors[e.path] = e.message;
+    });
+    return errors;
+  }
+};

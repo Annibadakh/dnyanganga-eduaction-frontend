@@ -7,6 +7,12 @@ import { Dialog, Transition } from "@headlessui/react";
 import Pagination from "../Generic/Pagination";
 import {useToast} from "../../useToast";
 import { fileUrl } from "../../utils/fileUrl";
+import { todayISO, paymentEntryError } from "../../utils/validators";
+import Button from "../Generic/Button";
+import DataTable from "../Generic/DataTable";
+import { Input, Select } from "../Generic/FormControls";
+import { DateRangeFilter, FilterSelect } from "../Generic/FilterControls";
+import { REMARK_FORM_OPTIONS, STATUS_OPTIONS } from "./collectionOptions";
 
 const CounsellorCollection = () => {
   const { user } = useAuth();
@@ -152,8 +158,9 @@ const CounsellorCollection = () => {
     // if (collection) return;
 
     const value = parseFloat(settleAmount);
-    if (!value || value <= 0) {
-      setError("Enter a valid settlement amount.");
+    const entryError = paymentEntryError({ amount: settleAmount, date: paymentDate, remark, customRemark });
+    if (entryError) {
+      setError(entryError);
       return;
     }
     if (!formData.proofUrl) {
@@ -169,7 +176,7 @@ const CounsellorCollection = () => {
     try {
       const payload = {
         amountPaid: value,
-        remark: customRemark ? `Other: ${customRemark}` : remark,
+        remark: remark === "Other" ? `Other: ${customRemark.trim()}` : remark,
         proofUrl: formData.proofUrl,
         paymentDate,
       };
@@ -177,6 +184,7 @@ const CounsellorCollection = () => {
       successToast("Collection submitted successfully!");
       setSettleAmount("");
       setRemark("");
+      setCustomRemark("");
       setPaymentDate("");
       setFormData({ proofUrl: "" });
       setShowForm(false); // Hide form after successful submission
@@ -202,6 +210,39 @@ const CounsellorCollection = () => {
     }
   };
 
+  const STATUS_LABEL = {
+    pending: <span className="text-primary font-semibold">Pending</span>,
+    verified: <span className="text-green-600 font-semibold">Approved</span>,
+    rejected: <span className="text-red-600 font-semibold">Rejected</span>,
+  };
+
+  const columns = [
+    { header: "Sr. No.", render: (_, idx) => (currentPage - 1) * itemsPerPage + idx + 1 },
+    { header: "Date", render: (txn) => new Date(txn.paymentDate).toLocaleDateString("en-GB") },
+    { header: "Amount Paid", render: (txn) => `₹ ${Number(txn.amountPaid).toLocaleString("en-IN")}` },
+    { header: "Remark", accessor: "remark" },
+    { header: "Status", render: (txn) => STATUS_LABEL[txn.verifyStatus] || STATUS_LABEL.rejected },
+    {
+      header: "Proof",
+      render: (txn) =>
+        txn.proofUrl ? (
+          <button
+            type="button"
+            onClick={() => handleViewProof(txn.proofUrl)}
+            className="text-blue-500 underline inline-flex items-center gap-2"
+          >
+            {proofLoading ? (
+              <span className="animate-spin h-4 w-4 border-2 border-blue-500 border-t-transparent rounded-full"></span>
+            ) : (
+              "View Proof"
+            )}
+          </button>
+        ) : (
+          "No Proof"
+        ),
+    },
+  ];
+
   return (
     <div className="p-4 container mx-auto">
       <h1 className="text-3xl font-bold text-center text-primary mb-6">
@@ -210,20 +251,13 @@ const CounsellorCollection = () => {
 
       {isSubAdmin && (
         <div className="bg-white p-4 md:p-6 shadow-custom mb-6">
-          <label className="block mb-2 font-medium text-sm">
-            Viewing Collection For
-          </label>
-          <select
+          <Select
+            label="Viewing Collection For"
+            wrapperClassName="w-full md:w-1/2"
             value={selectedCounsellor}
             onChange={(e) => setSelectedCounsellor(e.target.value)}
-            className="w-full md:w-1/2 p-2 border rounded-md"
-          >
-            {teamOptions.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+            options={teamOptions}
+          />
           {!isOwnView && (
             <p className="mt-2 text-sm text-gray-500">
               Read-only view of your counsellor's collection.
@@ -246,12 +280,7 @@ const CounsellorCollection = () => {
               <h2 className="text-xl font-semibold text-secondary mb-4">
                 Send Collection to Dnyanganga
               </h2>
-              <button
-                onClick={() => setShowForm(true)}
-                className="bg-primary text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors font-medium"
-              >
-                Send Collection
-              </button>
+              <Button onClick={() => setShowForm(true)}>Send Collection</Button>
             </div>
           ) : (
             // Show form when button is clicked
@@ -278,60 +307,43 @@ const CounsellorCollection = () => {
               {error && <p className="text-red-500 mb-3">{error}</p>}
 
               <form onSubmit={handleSettle} className="space-y-4">
-                <div>
-                  <label className="block mb-2 font-medium">Amount</label>
-                  <input
-                    type="number"
-                    min="1"
-                    step="0.01"
-                    value={settleAmount}
-                    onWheel={(e) => e.target.blur()}
-                    onChange={handleSettleAmountChange}
-                    className="w-full p-2 border rounded-md"
-                    placeholder="Enter amount"
-                    required
-                  />
-                </div>
+                <Input
+                  label="Amount"
+                  type="number"
+                  min="1"
+                  step="0.01"
+                  value={settleAmount}
+                  onChange={handleSettleAmountChange}
+                  placeholder="Enter amount"
+                  required
+                />
+
+                <Input
+                  label="Payment Date"
+                  type="date"
+                  value={paymentDate}
+                  max={todayISO()}
+                  onChange={(e) => setPaymentDate(e.target.value)}
+                  required
+                />
 
                 <div>
-                  <label className="block mb-2 font-medium">Payment Date</label>
-                  <input
-                    type="date"
-                    value={paymentDate}
-                    onChange={(e) => setPaymentDate(e.target.value)}
-                    className="w-full p-2 border rounded-md"
-                    required
-                  />
-                </div>
-
-                {/* Remark Dropdown */}
-                <div>
-                  <label className="block mb-2 font-medium">Remark</label>
-                  <select
+                  <Select
+                    label="Remark"
                     value={remark}
                     onChange={(e) => setRemark(e.target.value)}
-                    className="w-full p-2 border rounded-md"
+                    placeholder="Select Remark"
+                    options={REMARK_FORM_OPTIONS}
                     required
-                  >
-                    <option value="" disabled>
-                      Select Remark
-                    </option>
-                    <option value="Dnyanganga Axis Bank">Dnyanganga Axis Bank</option>
-                    <option value="Dnyanganga Yes Bank">Dnyanganga Yes Bank</option>
-                    <option value="Amol Sir Personal">Amol Sir Personal</option>
-                    <option value="Sagar Sir Personal">Sagar Sir Personal</option>
-                    <option value="Other">Other Account</option>
-                  </select>
-
-                  {/* If "Other" is selected, show input field */}
+                  />
+                  {/* "Other" needs the account name */}
                   {remark === "Other" && (
-                    <input
-                      type="text"
+                    <Input
+                      wrapperClassName="mt-3"
                       maxLength="30"
-                      placeholder="Enter custom remark"
-                      className="mt-3 w-full p-2 border rounded-md"
+                      placeholder="Enter account name"
                       value={customRemark}
-                      onChange={(e) => setCustomRemark(`${e.target.value}`)}
+                      onChange={(e) => setCustomRemark(e.target.value)}
                       required
                     />
                   )}
@@ -353,17 +365,9 @@ const CounsellorCollection = () => {
                 </div>
 
                 {!error && paymentProof.isSaved ? (
-                  <button
-                    type="submit"
-                    disabled={submitLoader}
-                    className="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 disabled:opacity-50 min-w-36 grid place-items-center"
-                  >
-                    {submitLoader ? (
-                      <span className="animate-spin h-6 w-6 border-2 border-white border-t-transparent rounded-full"></span>
-                    ) : (
-                      "Submit Collection"
-                    )}
-                  </button>
+                  <Button type="submit" variant="success" loading={submitLoader} className="min-w-36">
+                    Submit Collection
+                  </Button>
                 ) : (
                   <p className="text-amber-600 text-sm font-medium bg-amber-50 border border-amber-200 rounded p-3">
                     📸 Please upload and save payment proof first
@@ -383,55 +387,31 @@ const CounsellorCollection = () => {
           
           {/* Filters */}
           <div className="mb-4 grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-gray-50 rounded-lg">
-            <div>
-              <label className="block mb-2 font-medium text-sm">Status Filter</label>
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-full p-2 border rounded-md text-sm"
-              >
-                <option value="">All Status</option>
-                <option value="pending">Pending</option>
-                <option value="verified">Approved</option>
-                <option value="rejected">Rejected</option>
-              </select>
-            </div>
-            
-            <div>
-              <label className="block mb-2 font-medium text-sm">From Date</label>
-              <input
-                type="date"
-                value={dateFrom}
-                onChange={(e) => setDateFrom(e.target.value)}
-                className="w-full p-2 border rounded-md text-sm"
-              />
-            </div>
-            
-            <div>
-              <label className="block mb-2 font-medium text-sm">To Date</label>
-              <input
-                type="date"
-                value={dateTo}
-                onChange={(e) => setDateTo(e.target.value)}
-                className="w-full p-2 border rounded-md text-sm"
-              />
-            </div>
+            <FilterSelect
+              label="Status"
+              value={statusFilter}
+              onChange={setStatusFilter}
+              placeholder="All Status"
+              options={STATUS_OPTIONS}
+            />
+            <DateRangeFilter from={dateFrom} to={dateTo} onFromChange={setDateFrom} onToChange={setDateTo} />
           </div>
 
           {/* Clear Filters Button */}
           <div className="h-10">
             {(statusFilter || dateFrom || dateTo) && (
             <div className="mb-4">
-              <button
+              <Button
+                variant="outline"
+                className="text-sm py-1 px-3 font-normal"
                 onClick={() => {
                   setStatusFilter("");
                   setDateFrom("");
                   setDateTo("");
                 }}
-                className="text-sm bg-gray-200 text-gray-700 px-3 py-1 rounded hover:bg-gray-300"
               >
                 Clear Filters
-              </button>
+              </Button>
               <span className="ml-2 text-sm text-gray-600">
                 Showing {transactions.length} of {totalCount} transactions
               </span>
@@ -516,47 +496,7 @@ const CounsellorCollection = () => {
 
       {totalCount > 0 ? (
         <>          
-          <div className="overflow-x-auto">
-            <table className="table-auto min-w-full text-center border border-gray-300">
-              <thead className="bg-primary text-white">
-                <tr>
-                  <th className="p-2 border">Sr. No.</th>
-                  <th className="p-2 border">Date</th>
-                  <th className="p-2 border">Amount Paid</th>
-                  <th className="p-2 border">Remark</th>
-                  <th className="p-2 border">Status</th>
-                  <th className="p-2 border">Proof</th>
-                </tr>
-              </thead>
-              <tbody>
-                {transactions.map((txn, idx) => (
-                  <tr key={txn.id} className="hover:bg-gray-100">
-                    <td className="p-2 border">{(currentPage - 1) * itemsPerPage + idx + 1}</td>
-                    <td className="p-2 border">{new Date(txn.paymentDate).toLocaleDateString("en-GB") }</td>
-                    <td className="p-2 border">₹ {txn.amountPaid}</td>
-                    <td className="p-2 border">{txn.remark}</td>
-                    <td className="p-2 border">{txn.verifyStatus == "pending" ? (<span className="text-primary font-semibold">Pending</span>) : (txn.verifyStatus == "verified" ? (<span className="text-green-600 font-semibold">Approved</span>) : (<span className="text-red-600 font-semibold">Rejected</span>))}</td>
-                    <td className="p-2 border">
-                      {txn.proofUrl ? (
-                        <button
-                          onClick={() => handleViewProof(txn.proofUrl)}
-                          className="text-blue-500 underline flex items-center gap-2"
-                        >
-                          {proofLoading ? (
-                            <span className="animate-spin h-4 w-4 border-2 border-blue-500 border-t-transparent rounded-full"></span>
-                          ) : (
-                            "View Proof"
-                          )}
-                        </button>
-                      ) : (
-                        "No Proof"
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable columns={columns} data={transactions} wrapperClassName="" />
 
           <Pagination
             currentPage={currentPage}

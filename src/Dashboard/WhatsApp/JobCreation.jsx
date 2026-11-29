@@ -4,6 +4,7 @@ import { Check, FileText, Search } from "lucide-react";
 import api from "../../Api";
 import ExcelUploadEditor from "./ExcelUploadEditor";
 import JobExecutionSetupStep from "./JobExecutionSetupStep.jsx";
+import { FILTER_FIELD } from "../Generic/FilterControls";
 
 const CHUNK_SIZE = 500;
 const STEPS = ["Template", "Receivers", "Setup"];
@@ -131,7 +132,7 @@ const JobCreation = ({ onCreated, onCancel }) => {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search templates"
-                  className="border border-gray-300 rounded pl-9 pr-3 py-2 w-full focus:outline-none focus:border-primary"
+                  className={`${FILTER_FIELD} pl-9`}
                 />
               </div>
             )}

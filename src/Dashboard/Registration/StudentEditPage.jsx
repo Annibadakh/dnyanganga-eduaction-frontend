@@ -5,9 +5,15 @@ import { FileUploadHook } from "../FileUpload/FileUploadHook";
 import FileUpload from "../FileUpload/FileUpload";
 import { fileUrl } from "../../utils/fileUrl";
 import PackageScanField from "../Packages/PackageScanField";
+import notify from "../../utils/notify";
+import useFormErrors, { FieldError } from "../Generic/useFormErrors";
+import { digitsOnly, mobileDigits, todayISO } from "../../utils/validators";
+import { validateStudentInfo } from "./registrationValidation";
+import { LABEL_CLS, RequiredMark } from "../Generic/FormControls";
 
 const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
   const { user } = useAuth();
+  const { errors, setErrors, clearError, inputCls, errAttr, showErrors } = useFormErrors();
 
   // Student data states
   const [studentData, setStudentData] = useState(null);
@@ -97,7 +103,7 @@ const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
           standard: student.standard || "",
           previousYear: student.previousYear || "",
           schoolCollege: student.schoolCollege || "",
-          preYearPercent: student.preYearPercent || "",
+          preYearPercent: student.preYearPercent ?? "",
           branch: student.branch || "",
           examCentre: student.examCentre || "", // This will be the centerId
           examYear: student.examYear || "",
@@ -157,6 +163,7 @@ const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
 
   // Handle exam centre selection
   const handleExamCentreSelect = (centre) => {
+    clearError("examCentre");
     setFormData((prevData) => ({
       ...prevData,
       examCentre: centre.centerId, // Store only centerId
@@ -295,8 +302,8 @@ const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
 
     // BLOCK INVALID CONVERSION
     if (amountPaid > newTotalAmount) {
-      alert(
-        `Conversion not allowed.\nPaid amount ₹${amountPaid} exceeds new standard fee ₹${newTotalAmount}.`,
+      notify.warn(
+        `Conversion not allowed. Paid amount ₹${amountPaid} exceeds new standard fee ₹${newTotalAmount}.`,
       );
       return;
     }
@@ -309,14 +316,28 @@ const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
       amountRemaining: newTotalAmount - amountPaid,
     }));
 
-    alert(`Student converted successfully to ${target.name}`);
+    notify.success(`Student converted successfully to ${target.name}`);
   };
   const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData({ ...formData, [name]: value });
+    const { name } = e.target;
+    let { value } = e.target;
+    if (name === "studentNo" || name === "parentsNo") value = mobileDigits(value);
+    if (name === "pincode") value = digitsOnly(value, 6);
+    clearError(name);
+    setFormData((prev) => {
+      const next = { ...prev, [name]: value };
+      // App / notification numbers must stay one of the two numbers
+      if (name === "studentNo" || name === "parentsNo") {
+        for (const k of ["appNo", "notificationNo"]) {
+          if (next[k] && next[k] !== next.studentNo && next[k] !== next.parentsNo) next[k] = "";
+        }
+      }
+      return next;
+    });
   };
 
   const resetForm = () => {
+    setErrors({});
     setStudentData(null);
     setSearchError("");
     setFormData({
@@ -369,8 +390,10 @@ const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
   // Handle combined update submission
   const handleCombinedUpdate = async (e) => {
     e.preventDefault();
+    const found = await validateStudentInfo(formData);
+    if (Object.keys(found).length) return showErrors(found);
     if (becomesFullyPaid && packageRequired && !packageCode) {
-      alert("Scan the student's book package (the fees get cleared with this change).");
+      notify.warn("Scan the student's book package (the fees get cleared with this change).");
       return;
     }
     setSubmitLoader(true);
@@ -399,15 +422,15 @@ const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
       );
 
       if (response.status === 200) {
-        alert("Student details updated successfully!");
+        notify.success("Student details updated successfully!");
         handleCloseModal();
       }
     } catch (error) {
       if (error.response?.status === 400) {
-        alert(error.response.data.message);
+        notify.error(error.response.data.message);
       } else {
         console.error("Error updating student:", error);
-        alert("Error updating student details. Please try again.");
+        notify.error("Error updating student details. Please try again.");
       }
     } finally {
       setSubmitLoader(false);
@@ -461,6 +484,7 @@ const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
 
                 <form
                   onSubmit={handleCombinedUpdate}
+                  noValidate
                   className="space-y-4 sm:space-y-6 w-full"
                 >
                   {/* Photo Upload Section */}
@@ -565,68 +589,90 @@ const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
                       Student Personal Details
                     </h3>
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 w-full">
-                      <input
-                        type="text"
-                        name="studentName"
-                        value={formData.studentName}
-                        onChange={handleChange}
-                        placeholder="Enter Student Name"
-                        className="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-300 text-sm sm:text-base"
-                        required
-                      />
-                      <select
-                        name="gender"
-                        value={formData.gender}
-                        onChange={handleChange}
-                        className="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-300 text-sm sm:text-base"
-                        required
-                      >
-                        <option value="">Select Gender</option>
-                        <option value="Male">Male</option>
-                        <option value="Female">Female</option>
-                      </select>
-                      <div className="w-full flex flex-row items-center gap-1">
-                        <label className="min-w-fit md:text-[17px] text-md mr-2 text-black">
-                          Date of Birth:
-                        </label>
+                      <div>
+                        <label className={LABEL_CLS}>Student Name<RequiredMark /></label>
                         <input
-                          type="date"
-                          name="dob"
-                          value={formData.dob}
+                          type="text"
+                          name="studentName"
+                          value={formData.studentName}
                           onChange={handleChange}
-                          className="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-300"
-                          required
+                          placeholder="Enter Student Name"
+                          className={inputCls("studentName")}
+                          {...errAttr("studentName")}
                         />
+                        <FieldError msg={errors.studentName} />
                       </div>
-                      <input
-                        type="text"
-                        name="motherName"
-                        value={formData.motherName}
-                        onChange={handleChange}
-                        placeholder="Enter Mother's Name"
-                        className="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-300 text-sm sm:text-base"
-                        required
-                      />
-                      <textarea
-                        name="address"
-                        value={formData.address}
-                        onChange={handleChange}
-                        placeholder="Enter Address"
-                        rows="3"
-                        className="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-300 lg:col-span-2 text-sm sm:text-base resize-vertical"
-                        required
-                      />
-                      <input
-                        type="text"
-                        name="pincode"
-                        value={formData.pincode}
-                        onChange={handleChange}
-                        placeholder="Enter Pincode"
-                        className="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-300 text-sm sm:text-base"
-                        required
-                        pattern="\d{6}"
-                        title="Pincode must be 6 digits"
-                      />
+                      <div>
+                        <label className={LABEL_CLS}>Gender<RequiredMark /></label>
+                        <select
+                          name="gender"
+                          value={formData.gender}
+                          onChange={handleChange}
+                          className={inputCls("gender")}
+                          {...errAttr("gender")}
+                        >
+                          <option value="">Select Gender</option>
+                          <option value="Male">Male</option>
+                          <option value="Female">Female</option>
+                        </select>
+                        <FieldError msg={errors.gender} />
+                      </div>
+                      <div>
+                        <div className="w-full">
+                          <label className={LABEL_CLS}>Date of Birth<RequiredMark /></label>
+                          <input
+                            type="date"
+                            name="dob"
+                            value={formData.dob}
+                            onChange={handleChange}
+                            max={todayISO()}
+                            className={inputCls("dob")}
+                            {...errAttr("dob")}
+                          />
+                        </div>
+                        <FieldError msg={errors.dob} />
+                      </div>
+                      <div>
+                        <label className={LABEL_CLS}>Mother's Name<RequiredMark /></label>
+                        <input
+                          type="text"
+                          name="motherName"
+                          value={formData.motherName}
+                          onChange={handleChange}
+                          placeholder="Enter Mother's Name"
+                          className={inputCls("motherName")}
+                          {...errAttr("motherName")}
+                        />
+                        <FieldError msg={errors.motherName} />
+                      </div>
+                      <div className="lg:col-span-2">
+                        <label className={LABEL_CLS}>Address<RequiredMark /></label>
+                        <textarea
+                          name="address"
+                          value={formData.address}
+                          onChange={handleChange}
+                          placeholder="Enter Address"
+                          rows="3"
+                          className={inputCls("address", "resize-vertical")}
+                          {...errAttr("address")}
+                        />
+                        <FieldError msg={errors.address} />
+                      </div>
+                      <div>
+                        <label className={LABEL_CLS}>Pincode<RequiredMark /></label>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={6}
+                          name="pincode"
+                          value={formData.pincode}
+                          onChange={handleChange}
+                          placeholder="Enter Pincode"
+                          className={inputCls("pincode")}
+                          {...errAttr("pincode")}
+                        />
+                        <FieldError msg={errors.pincode} />
+                      </div>
                     </div>
                   </div>
 
@@ -638,16 +684,13 @@ const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 w-full">
                       {/* Standard Field */}
                       <div className="w-full flex flex-col gap-3 order-1">
-                        <div className="flex flex-row items-center gap-2">
-                          <label className="min-w-fit md:text-[17px] text-md text-black">
-                            Standard:
-                          </label>
-
+                        <div>
+                          <label className={LABEL_CLS}>Standard</label>
                           <input
                             type="text"
                             value={formData.standard}
                             disabled
-                            className="w-full px-3 py-2 border rounded bg-gray-100"
+                            className="w-full px-3 py-2 border rounded bg-gray-100 text-sm sm:text-base"
                           />
                         </div>
 
@@ -655,16 +698,14 @@ const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
                           <button
                             type="button"
                             onClick={handleStandardConversion}
-                            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded transition"
+                            className="bg-primary hover:bg-blue-700 text-white px-4 py-2 rounded transition"
                           >
                             Convert to {getConversionTarget().name}
                           </button>
                         )}
                       </div>
-                      <div className="w-full flex flex-row items-center gap-1 order-1">
-                        <label className="min-w-fit md:text-[17px] text-md mr-2 text-black">
-                          Previous Year:
-                        </label>
+                      <div className="w-full order-1">
+                        <label className={LABEL_CLS}>Previous Year</label>
                         <input
                           type="text"
                           name="previousYear"
@@ -677,21 +718,27 @@ const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
                       </div>
 
                       {/* Previous Year Percentage */}
-                      <input
-                        type="number"
-                        name="preYearPercent"
-                        placeholder="Enter Previous Year Percentage"
-                        value={formData.preYearPercent}
-                        onWheel={(e) => e.target.blur()}
-                        onChange={handleChange}
-                        className="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-300 text-sm sm:text-base order-2"
-                        required
-                        min="0"
-                        max="100"
-                        step="0.01"
-                      />
+                      <div className="order-2">
+                        <label className={LABEL_CLS}>Previous Year Percentage<RequiredMark /></label>
+                        <input
+                          type="number"
+                          name="preYearPercent"
+                          placeholder="Enter Previous Year Percentage"
+                          value={formData.preYearPercent}
+                          onWheel={(e) => e.target.blur()}
+                          onChange={handleChange}
+                          className={inputCls("preYearPercent")}
+                          {...errAttr("preYearPercent")}
+                          min="0"
+                          max="100"
+                          step="0.01"
+                        />
+                        <FieldError msg={errors.preYearPercent} />
+                      </div>
 
                       {/* Branch/Medium select — always visible, disabled until a standard is chosen */}
+                      <div className="order-3">
+                      <label className={LABEL_CLS}>{formData.branchType === "GROUP" ? "Group" : "Medium"}<RequiredMark /></label>
                       <select
                         name="branch"
                         value={formData.branch}
@@ -699,12 +746,13 @@ const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
                         disabled={
                           !formData.standard || formData.branches?.length === 0
                         }
-                        className={`w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-300 text-sm sm:text-base order-3 ${
+                        className={inputCls(
+                          "branch",
                           !formData.standard || formData.branches?.length === 0
                             ? "bg-gray-100 cursor-not-allowed"
-                            : ""
-                        }`}
-                        required
+                            : "",
+                        )}
+                        {...errAttr("branch")}
                       >
                         <option value="">
                           {!formData.standard
@@ -719,17 +767,23 @@ const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
                           </option>
                         ))}
                       </select>
+                      <FieldError msg={errors.branch} />
+                      </div>
 
                       {/* School/College Name */}
-                      <input
-                        type="text"
-                        name="schoolCollege"
-                        value={formData.schoolCollege}
-                        onChange={handleChange}
-                        placeholder="Enter School/College Name"
-                        className="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-300 text-sm sm:text-base order-4"
-                        required
-                      />
+                      <div className="order-4">
+                        <label className={LABEL_CLS}>School / College Name<RequiredMark /></label>
+                        <input
+                          type="text"
+                          name="schoolCollege"
+                          value={formData.schoolCollege}
+                          onChange={handleChange}
+                          placeholder="Enter School/College Name"
+                          className={inputCls("schoolCollege")}
+                          {...errAttr("schoolCollege")}
+                        />
+                        <FieldError msg={errors.schoolCollege} />
+                      </div>
                     </div>
                   </div>
 
@@ -739,77 +793,94 @@ const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
                       Student Contact Details
                     </h3>
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 w-full">
-                      <input
-                        type="email"
-                        name="email"
-                        value={formData.email}
-                        onChange={handleChange}
-                        placeholder="Enter Student Email"
-                        className="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-300 text-sm sm:text-base"
-                        required
-                        pattern="[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$"
-                      />
-                      <input
-                        type="tel"
-                        name="studentNo"
-                        value={formData.studentNo}
-                        onChange={handleChange}
-                        placeholder="Enter Student Mobile No."
-                        className="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-300 text-sm sm:text-base"
-                        required
-                        pattern="[0-9]{10}"
-                        title="Phone number must be 10 digits"
-                      />
-                      <input
-                        type="tel"
-                        name="parentsNo"
-                        value={formData.parentsNo}
-                        onChange={handleChange}
-                        placeholder="Enter Parents Mobile No."
-                        className="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-300 text-sm sm:text-base"
-                        required
-                        pattern="[0-9]{10}"
-                        title="Phone number must be 10 digits"
-                      />
-                      <select
-                        name="appNo"
-                        value={formData.appNo}
-                        onChange={handleChange}
-                        className="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-300 text-sm sm:text-base"
-                        required
-                      >
-                        <option value="">Select App. No.</option>
-                        {formData.studentNo && (
-                          <option value={formData.studentNo}>
-                            Student No. ({formData.studentNo})
-                          </option>
-                        )}
-                        {formData.parentsNo && (
-                          <option value={formData.parentsNo}>
-                            Parent No. ({formData.parentsNo})
-                          </option>
-                        )}
-                      </select>
+                      <div>
+                        <label className={LABEL_CLS}>Student Email<RequiredMark /></label>
+                        <input
+                          type="email"
+                          name="email"
+                          value={formData.email}
+                          onChange={handleChange}
+                          placeholder="Enter Student Email"
+                          className={inputCls("email")}
+                          {...errAttr("email")}
+                        />
+                        <FieldError msg={errors.email} />
+                      </div>
+                      <div>
+                        <label className={LABEL_CLS}>Student Mobile No<RequiredMark /></label>
+                        <input
+                          type="tel"
+                          inputMode="numeric"
+                          name="studentNo"
+                          value={formData.studentNo}
+                          onChange={handleChange}
+                          placeholder="Enter Student Mobile No."
+                          className={inputCls("studentNo")}
+                          {...errAttr("studentNo")}
+                        />
+                        <FieldError msg={errors.studentNo} />
+                      </div>
+                      <div>
+                        <label className={LABEL_CLS}>Parents Mobile No<RequiredMark /></label>
+                        <input
+                          type="tel"
+                          inputMode="numeric"
+                          name="parentsNo"
+                          value={formData.parentsNo}
+                          onChange={handleChange}
+                          placeholder="Enter Parents Mobile No."
+                          className={inputCls("parentsNo")}
+                          {...errAttr("parentsNo")}
+                        />
+                        <FieldError msg={errors.parentsNo} />
+                      </div>
+                      <div>
+                        <label className={LABEL_CLS}>App. No<RequiredMark /></label>
+                        <select
+                          name="appNo"
+                          value={formData.appNo}
+                          onChange={handleChange}
+                          className={inputCls("appNo")}
+                          {...errAttr("appNo")}
+                        >
+                          <option value="">Select App. No.</option>
+                          {formData.studentNo && (
+                            <option value={formData.studentNo}>
+                              Student No. ({formData.studentNo})
+                            </option>
+                          )}
+                          {formData.parentsNo && (
+                            <option value={formData.parentsNo}>
+                              Parent No. ({formData.parentsNo})
+                            </option>
+                          )}
+                        </select>
+                        <FieldError msg={errors.appNo} />
+                      </div>
 
-                      <select
-                        name="notificationNo"
-                        value={formData.notificationNo}
-                        onChange={handleChange}
-                        className="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-300 lg:col-span-2 text-sm sm:text-base"
-                        required
-                      >
-                        <option value="">Select Notification No.</option>
-                        {formData.studentNo && (
-                          <option value={formData.studentNo}>
-                            Student Mobile No. ({formData.studentNo})
-                          </option>
-                        )}
-                        {formData.parentsNo && (
-                          <option value={formData.parentsNo}>
-                            Parent Mobile No. ({formData.parentsNo})
-                          </option>
-                        )}
-                      </select>
+                      <div className="lg:col-span-2">
+                        <label className={LABEL_CLS}>Notification No<RequiredMark /></label>
+                        <select
+                          name="notificationNo"
+                          value={formData.notificationNo}
+                          onChange={handleChange}
+                          className={inputCls("notificationNo")}
+                          {...errAttr("notificationNo")}
+                        >
+                          <option value="">Select Notification No.</option>
+                          {formData.studentNo && (
+                            <option value={formData.studentNo}>
+                              Student Mobile No. ({formData.studentNo})
+                            </option>
+                          )}
+                          {formData.parentsNo && (
+                            <option value={formData.parentsNo}>
+                              Parent Mobile No. ({formData.parentsNo})
+                            </option>
+                          )}
+                        </select>
+                        <FieldError msg={errors.notificationNo} />
+                      </div>
                     </div>
                   </div>
 
@@ -825,6 +896,7 @@ const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
                         ref={examCentreDropdownRef}
                       >
                         <div className="relative">
+                          <label className={LABEL_CLS}>Exam Centre<RequiredMark /></label>
                           <input
                             type="text"
                             placeholder="Search exam centres..."
@@ -834,7 +906,8 @@ const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
                               setShowExamCentreDropdown(true);
                             }}
                             onFocus={() => setShowExamCentreDropdown(true)}
-                            className="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-300 text-sm sm:text-base pr-8"
+                            className={inputCls("examCentre", "pr-8")}
+                            {...errAttr("examCentre")}
                           />
                           {formData.examCentre && (
                             <button
@@ -875,13 +948,12 @@ const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
                               )}
                           </div>
                         )}
+                        <FieldError msg={errors.examCentre} />
                       </div>
 
                       {/* Exam Year Field */}
-                      <div className="w-full flex flex-row items-center gap-1">
-                        <label className="min-w-fit md:text-[17px] text-md mr-2 text-black">
-                          Exam Year:
-                        </label>
+                      <div className="w-full">
+                        <label className={LABEL_CLS}>Exam Year</label>
                         <input
                           type="text"
                           name="examYear"
@@ -895,10 +967,8 @@ const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
                     </div>
                   </div>
 
-                  <div className="w-full flex flex-row items-center gap-1">
-                    <label className="min-w-fit md:text-[17px] text-md mr-2 text-black">
-                      Total Fees:
-                    </label>
+                  <div className="w-full">
+                    <label className={LABEL_CLS}>Total Fees</label>
 
                     <input
                       type="number"
@@ -908,10 +978,8 @@ const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
                     />
                   </div>
 
-                  <div className="w-full flex flex-row items-center gap-1">
-                    <label className="min-w-fit md:text-[17px] text-md mr-2 text-black">
-                      Amount Paid:
-                    </label>
+                  <div className="w-full">
+                    <label className={LABEL_CLS}>Amount Paid</label>
 
                     <input
                       type="number"
@@ -921,10 +989,8 @@ const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
                     />
                   </div>
 
-                  <div className="w-full flex flex-row items-center gap-1">
-                    <label className="min-w-fit md:text-[17px] text-md mr-2 text-black">
-                      Amount Remaining:
-                    </label>
+                  <div className="w-full">
+                    <label className={LABEL_CLS}>Amount Remaining</label>
 
                     <input
                       type="number"

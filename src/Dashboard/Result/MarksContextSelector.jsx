@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import api from "../../Api";
 import MarksExcelExport from "./MarksExcelExport";
+import notify from "../../utils/notify";
+import { LABEL_CLS, fieldCls } from "../Generic/FormControls";
 
 const StudentMarksTable = ({ context, isEditMode, onRefresh }) => {
   const { examCentre, standard, examYear, fromSeat, toSeat } = context;
@@ -96,7 +98,7 @@ const StudentMarksTable = ({ context, isEditMode, onRefresh }) => {
 
     // Validate marks - should not exceed total marks
     if (numValue > totalMarks) {
-      alert(`Marks cannot exceed ${totalMarks} for this subject!`);
+      notify.warn(`Marks cannot exceed ${totalMarks} for this subject!`);
       // Reset to previous value by refetching
       const student = students.find(s => s.studentId === studentId);
       const subject = student?.subjects?.find(sub => sub.subjectCode === subjectCode);
@@ -120,7 +122,7 @@ const StudentMarksTable = ({ context, isEditMode, onRefresh }) => {
 
     // Validate marks - should not be negative
     if (numValue < 0) {
-      alert("Marks cannot be negative!");
+      notify.warn("Marks cannot be negative!");
       const student = students.find(s => s.studentId === studentId);
       const subject = student?.subjects?.find(sub => sub.subjectCode === subjectCode);
       
@@ -149,7 +151,7 @@ const StudentMarksTable = ({ context, isEditMode, onRefresh }) => {
       });
     } catch (error) {
       console.error("Error saving mark", error);
-      alert("Failed to save marks. Please try again.");
+      notify.error("Failed to save marks. Please try again.");
     }
   };
 
@@ -535,13 +537,13 @@ const MarksContextSelector = () => {
 
           <div className="p-4">
             {/* -------- Context Selectors -------- */}
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="mb-1 block text-md font-medium text-customblack">
+                <label className={LABEL_CLS}>
                   Exam Centre
                 </label>
                 <select
-                  className="w-full rounded border border-gray-300 bg-customwhite px-2 py-1.5 text-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-1 focus:ring-fourthcolor/40 hover:border-tertiary"
+                  className={fieldCls(false)}
                   value={examCentre}
                   onChange={(e) => setExamCentre(e.target.value)}
                 >
@@ -555,11 +557,11 @@ const MarksContextSelector = () => {
               </div>
 
               <div>
-                <label className="mb-1 block text-md font-medium text-customblack">
+                <label className={LABEL_CLS}>
                   Standard
                 </label>
                 <select
-                  className="w-full rounded border border-gray-300 bg-customwhite px-2 py-1.5 text-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-1 focus:ring-fourthcolor/40 hover:border-tertiary"
+                  className={fieldCls(false)}
                   value={standard}
                   onChange={(e) => setStandard(e.target.value)}
                 >
@@ -570,11 +572,11 @@ const MarksContextSelector = () => {
               </div>
 
               <div>
-                <label className="mb-1 block text-md font-medium text-customblack">
+                <label className={LABEL_CLS}>
                   Exam Year
                 </label>
                 <select
-                  className="w-full rounded border border-gray-300 bg-customwhite px-2 py-1.5 text-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-1 focus:ring-fourthcolor/40 hover:border-tertiary"
+                  className={fieldCls(false)}
                   value={examYear}
                   onChange={(e) => setExamYear(e.target.value)}
                 >

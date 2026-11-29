@@ -5,6 +5,8 @@ import api from "../../Api";
 import TemplateForm from "./TemplateForm";
 import TemplatesList from "./TemplatesList";
 import TestTemplateModal from "./TestTemplateModal";
+import notify from "../../utils/notify";
+import { FILTER_FIELD } from "../Generic/FilterControls";
 
 const TemplatesManagementPage = () => {
   const [view, setView] = useState("list");
@@ -66,7 +68,7 @@ const TemplatesManagementPage = () => {
       setView("list");
     } catch (err) {
       console.error("Error creating template:", err);
-      alert(errorText(err, "Error creating template"));
+      notify.error(errorText(err, "Error creating template"));
     }
   };
 
@@ -79,7 +81,7 @@ const TemplatesManagementPage = () => {
       setEditingTemplate(null);
     } catch (err) {
       console.error("Error updating template:", err);
-      alert(errorText(err, "Error updating template"));
+      notify.error(errorText(err, "Error updating template"));
     }
   };
 
@@ -175,7 +177,7 @@ const TemplatesManagementPage = () => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search templates"
-            className="border border-gray-300 rounded pl-9 pr-3 py-2 w-full focus:outline-none focus:border-primary"
+            className={`${FILTER_FIELD} pl-9`}
           />
         </div>
       )}

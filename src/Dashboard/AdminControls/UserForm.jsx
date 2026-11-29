@@ -3,6 +3,7 @@ import { Eye, EyeOff } from "lucide-react";
 import api from "../../Api";
 import { useToast } from "../../useToast";
 import { BRANCH_ROLES, USER_ROLES, validateUser } from "./userValidation";
+import { LABEL_CLS, RequiredMark } from "../Generic/FormControls";
 
 // Inline field error (same as the registration form)
 const FieldError = ({ msg }) =>
@@ -100,8 +101,12 @@ const UserForm = ({ user = null, subAdmins = [], batches = [], onCancel, onSaved
     }
   };
 
-  const passwordInput = (name, placeholder) => (
+  const passwordInput = (name, placeholder, label, required = true) => (
     <div className="w-full" {...errAttr(name)}>
+      <label className={LABEL_CLS}>
+        {label}
+        {required && <RequiredMark />}
+      </label>
       <div className="relative">
         <input
           type={showPassword ? "text" : "password"}
@@ -139,6 +144,7 @@ const UserForm = ({ user = null, subAdmins = [], batches = [], onCancel, onSaved
             <h3 className={headingCls}>Personal Details</h3>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 w-full">
               <div className="w-full" {...errAttr("name")}>
+                <label className={LABEL_CLS}>Name<RequiredMark /></label>
                 <input
                   type="text"
                   name="name"
@@ -151,6 +157,7 @@ const UserForm = ({ user = null, subAdmins = [], batches = [], onCancel, onSaved
                 <FieldError msg={errors.name} />
               </div>
               <div className="w-full" {...errAttr("contactNum")}>
+                <label className={LABEL_CLS}>Contact Number<RequiredMark /></label>
                 <input
                   type="tel"
                   inputMode="numeric"
@@ -165,6 +172,7 @@ const UserForm = ({ user = null, subAdmins = [], batches = [], onCancel, onSaved
                 <FieldError msg={errors.contactNum} />
               </div>
               <div className="w-full" {...errAttr("email")}>
+                <label className={LABEL_CLS}>Email<RequiredMark /></label>
                 <input
                   type="email"
                   inputMode="email"
@@ -180,8 +188,8 @@ const UserForm = ({ user = null, subAdmins = [], batches = [], onCancel, onSaved
                 <FieldError msg={errors.email} />
               </div>
               <div className="w-full" {...errAttr("dob")}>
-                <div className="w-full flex flex-row items-center gap-1">
-                  <label className="min-w-fit md:text-[17px] text-md mr-2 text-black">Date of Birth:</label>
+                <div className="w-full">
+                  <label className={LABEL_CLS}>Date of Birth<RequiredMark /></label>
                   <input
                     type="date"
                     name="dob"
@@ -201,6 +209,7 @@ const UserForm = ({ user = null, subAdmins = [], batches = [], onCancel, onSaved
             <h3 className={headingCls}>Role &amp; Work Details</h3>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 w-full">
               <div className="w-full" {...errAttr("role")}>
+                <label className={LABEL_CLS}>Role<RequiredMark /></label>
                 <select name="role" value={formData.role} onChange={handleChange} className={inputCls("role")}>
                   <option value="">Select Role</option>
                   {USER_ROLES.map((r) => (
@@ -212,8 +221,8 @@ const UserForm = ({ user = null, subAdmins = [], batches = [], onCancel, onSaved
                 <FieldError msg={errors.role} />
               </div>
               <div className="w-full" {...errAttr("joiningDate")}>
-                <div className="w-full flex flex-row items-center gap-1">
-                  <label className="min-w-fit md:text-[17px] text-md mr-2 text-black">Joining Date:</label>
+                <div className="w-full">
+                  <label className={LABEL_CLS}>Joining Date<RequiredMark /></label>
                   <input
                     type="date"
                     name="joiningDate"
@@ -226,6 +235,7 @@ const UserForm = ({ user = null, subAdmins = [], batches = [], onCancel, onSaved
               </div>
               {isBranchRole && (
                 <div className="w-full" {...errAttr("counsellorBranch")}>
+                  <label className={LABEL_CLS}>Branch<RequiredMark /></label>
                   <input
                     type="text"
                     name="counsellorBranch"
@@ -239,6 +249,7 @@ const UserForm = ({ user = null, subAdmins = [], batches = [], onCancel, onSaved
               )}
               {formData.role === "counsellor" && (
                 <div className="w-full">
+                  <label className={LABEL_CLS}>Team Leader <span className="text-gray-400 font-normal text-sm">(optional)</span></label>
                   <select
                     name="subAdminId"
                     value={formData.subAdminId || ""}
@@ -255,6 +266,7 @@ const UserForm = ({ user = null, subAdmins = [], batches = [], onCancel, onSaved
                 </div>
               )}
               <div className="w-full">
+                <label className={LABEL_CLS}>Batch <span className="text-gray-400 font-normal text-sm">(optional)</span></label>
                 <select
                   name="batchId"
                   value={formData.batchId}
@@ -294,8 +306,8 @@ const UserForm = ({ user = null, subAdmins = [], batches = [], onCancel, onSaved
             )}
             {changePassword ? (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 w-full">
-                {passwordInput("password", editing ? "Enter New Password" : "Enter Password")}
-                {passwordInput("reenterPassword", "Re-enter Password")}
+                {passwordInput("password", editing ? "Enter New Password" : "Enter Password", editing ? "New Password" : "Password")}
+                {passwordInput("reenterPassword", "Re-enter Password", "Re-enter Password")}
               </div>
             ) : (
               <p className="text-sm text-gray-500">The current password stays unchanged.</p>

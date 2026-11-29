@@ -4,6 +4,7 @@ import { FileUploadHook } from "../FileUpload/FileUploadHook";
 import FileUpload from "../FileUpload/FileUpload";
 import { fileUrl } from "../../utils/fileUrl";
 import MessagePreview from "./MessagePreview";
+import { FormField, fieldCls } from "../Generic/FormControls";
 
 const LANGUAGES = [
   { value: "en", label: "English" },
@@ -24,17 +25,10 @@ const HEADER_TITLES = { image: "Header Image", video: "Header Video", document: 
 const placeholdersIn = (text) =>
   [...new Set([...text.matchAll(/\{\{(\d+)\}\}/g)].map((m) => m[1]))].sort((a, b) => Number(a) - Number(b));
 
-const inputClass = (error) =>
-  `border p-2 w-full rounded focus:outline-none focus:border-primary ${error ? "border-red-500" : "border-gray-300"}`;
+const inputClass = (error) => fieldCls(error);
 
-const Field = ({ label, error, hint, children }) => (
-  <div>
-    <label className="block text-sm font-medium text-black mb-1">{label}</label>
-    {children}
-    {hint && !error && <p className="text-gray-500 text-xs mt-1">{hint}</p>}
-    {error && <p className="text-red-500 text-sm mt-1">{error}</p>}
-  </div>
-);
+// Label + control + hint / error (shared look)
+const Field = FormField;
 
 const TemplateForm = ({ onSubmit, onCancel, initialData = null }) => {
   const isEdit = !!initialData;
@@ -206,7 +200,7 @@ const TemplateForm = ({ onSubmit, onCancel, initialData = null }) => {
         {/* ── Form ── */}
         <div className="space-y-5 min-w-0">
           <div className="grid sm:grid-cols-2 gap-4">
-            <Field label="Template Name *" error={errors.name}>
+            <Field label="Template Name" required error={errors.name}>
               <input
                 type="text"
                 name="name"
@@ -218,7 +212,7 @@ const TemplateForm = ({ onSubmit, onCancel, initialData = null }) => {
             </Field>
 
             <Field
-              label="Provider Template ID *"
+              label="Provider Template ID" required
               error={errors.provider_template_id}
               hint="The template name exactly as approved on Meta"
             >
@@ -233,7 +227,7 @@ const TemplateForm = ({ onSubmit, onCancel, initialData = null }) => {
             </Field>
 
             <Field
-              label="Language *"
+              label="Language" required
               error={errors.language}
               hint={isEdit ? "The language can't be changed after creating a template" : ""}
             >
@@ -253,7 +247,7 @@ const TemplateForm = ({ onSubmit, onCancel, initialData = null }) => {
               </div>
             </Field>
 
-            <Field label="Header Type *" error={errors.header_type}>
+            <Field label="Header Type" required error={errors.header_type}>
               <select
                 name="header_type"
                 value={formData.header_type}
@@ -332,7 +326,7 @@ const TemplateForm = ({ onSubmit, onCancel, initialData = null }) => {
 
           {/* Body */}
           <Field
-            label="Template Body *"
+            label="Template Body" required
             error={errors.body}
             hint="Use {{1}}, {{2}} … where each receiver's own value goes"
           >

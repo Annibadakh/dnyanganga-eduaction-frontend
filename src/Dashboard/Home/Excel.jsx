@@ -3,7 +3,9 @@ import * as XLSX from "xlsx";
 import api from "../../Api";
 import { DashboardContext } from "../../Context/DashboardContext";
 import CustomMultiSelect from "../Generic/CustomMultiSelect";
-import DateField from "../Generic/DateField";
+import Button from "../Generic/Button";
+import { DateRangeFilter, FilterPanel } from "../Generic/FilterControls";
+import notify from "../../utils/notify";
 
 const categoryOptions = [
   { label: "Full Cash", value: "full" },
@@ -300,7 +302,7 @@ const Excel = () => {
       XLSX.utils.book_append_sheet(wb, ws, "Registrations");
       XLSX.writeFile(wb, `Filtered_Registrations_${Date.now()}.xlsx`);
 
-      alert("Excel file downloaded successfully!");
+      notify.success("Excel file downloaded successfully!");
       setSelectedColumns([]);
     } catch (err) {
       console.error("Error generating Excel:", err);
@@ -327,7 +329,7 @@ const Excel = () => {
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4 mb-6">
+      <FilterPanel>
         <CustomMultiSelect
           label="Standard"
           options={[
@@ -374,21 +376,7 @@ const Excel = () => {
           placeholder="Select Exam Years"
         />
 
-        <DateField
-          id="fromDate"
-          label="From Date:"
-          value={fromDate}
-          onChange={setFromDate}
-          disabled={loading}
-        />
-
-        <DateField
-          id="toDate"
-          label="To Date:"
-          value={toDate}
-          onChange={setToDate}
-          disabled={loading}
-        />
+        <DateRangeFilter from={fromDate} to={toDate} onFromChange={setFromDate} onToChange={setToDate} />
 
         <CustomMultiSelect
           label="Category"
@@ -400,35 +388,29 @@ const Excel = () => {
           isDisabled={loading}
           placeholder="Select Categories"
         />
-      </div>
+      </FilterPanel>
 
-      <div>
-        <div className="flex gap-12 mb-4">
-          <h2 className="text-xl font-semibold text-secondary">
-            Select Columns
-          </h2>
-          <button
-            onClick={() =>
-              setSelectedColumns(
-                selectedColumns.length === allColumns.length
-                  ? []
-                  : [...allColumns],
-              )
-            }
-            className="text-sm bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded disabled:opacity-50"
+      <div className="bg-white p-4 md:p-5 rounded-xl border border-gray-200 shadow-sm mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h2 className="text-xl font-semibold text-secondary">Select Columns</h2>
+          <Button
+            variant="outline"
+            className="text-sm py-1.5"
             disabled={loading}
+            onClick={() =>
+              setSelectedColumns(selectedColumns.length === allColumns.length ? [] : [...allColumns])
+            }
           >
-            {selectedColumns.length === allColumns.length
-              ? "Unselect All"
-              : "Select All"}
-          </button>
+            {selectedColumns.length === allColumns.length ? "Unselect All" : "Select All"}
+          </Button>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
           {allColumns.map((col) => (
-            <label key={col} className="flex items-center space-x-2">
+            <label key={col} className="flex items-center gap-2 cursor-pointer text-sm sm:text-base">
               <input
                 type="checkbox"
+                className="w-4 h-4 accent-primary cursor-pointer"
                 checked={selectedColumns.includes(col)}
                 onChange={() => handleColumnChange(col)}
                 disabled={loading}
@@ -439,17 +421,17 @@ const Excel = () => {
         </div>
       </div>
 
-      <div className="flex gap-7 items-center">
-        <span className="text-lg font-semibold text-primary">
-          Total Students: {totalCount}
-        </span>
-        <button
+      <div className="flex flex-col sm:flex-row gap-3 sm:gap-7 sm:items-center">
+        <span className="text-lg font-semibold text-primary">Total Students: {totalCount}</span>
+        <Button
+          variant="success"
           onClick={handleGenerateExcel}
-          className="bg-green-600 text-white px-6 py-2 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg hover:bg-green-700 transition"
-          disabled={loading || selectedColumns.length === 0}
+          loading={loading}
+          disabled={selectedColumns.length === 0}
+          className="w-full sm:w-auto"
         >
-          {loading ? "Generating..." : "Generate Excel"}
-        </button>
+          Generate Excel
+        </Button>
       </div>
     </div>
   );

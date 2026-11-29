@@ -5,6 +5,7 @@ import { useToast } from "../../useToast";
 import { FileUploadHook } from "../FileUpload/FileUploadHook";
 import FileUpload from "../FileUpload/FileUpload";
 import Button from "../Generic/Button";
+import { FormField, Input, ReadOnlyField, Select } from "../Generic/FormControls";
 import CustomSelect from "../Generic/CustomSelect";
 import { fileUrl } from "../../utils/fileUrl";
 import { dobError } from "./registrationValidation";
@@ -154,9 +155,6 @@ const OwnerStudentEdit = ({ student, onClose, onSaved }) => {
     { label: "Remaining", value: student.amountRemaining?.toLocaleString("en-IN") },
   ];
 
-  const inputClass =
-    "w-full px-3 h-[42px] text-sm border border-gray-300 rounded-lg bg-white focus:ring-1 focus:ring-[#094D9E] focus:border-[#094D9E] outline-none transition text-gray-700";
-
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-white m-2 rounded-lg shadow-lg w-full max-w-4xl max-h-[90vh] overflow-y-auto">
@@ -220,70 +218,40 @@ const OwnerStudentEdit = ({ student, onClose, onSaved }) => {
                 )}
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Mother Name
-                </label>
-                <input
-                  type="text"
-                  value={motherName}
-                  onChange={(e) => setMotherName(e.target.value)}
-                  placeholder="Enter Mother Name"
-                  className={`${inputClass} uppercase`}
-                  required
-                />
-              </div>
+              <Input
+                label="Mother Name"
+                value={motherName}
+                onChange={(e) => setMotherName(e.target.value)}
+                placeholder="Enter Mother Name"
+                className="uppercase"
+                required
+              />
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Date Of Birth
-                </label>
-                <input
-                  type="date"
-                  value={dob}
-                  onChange={(e) => setDob(e.target.value)}
-                  max={toIstDateInput(new Date())}
-                  className={inputClass}
-                  required
-                />
-                <p className="mt-1 text-xs text-gray-500">
-                  The student logs in with Student ID + Date of Birth.
-                </p>
-              </div>
+              <Input
+                type="date"
+                label="Date Of Birth"
+                value={dob}
+                onChange={(e) => setDob(e.target.value)}
+                max={toIstDateInput(new Date())}
+                hint="The student logs in with Student ID + Date of Birth."
+                required
+              />
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  {branchType === "GROUP"
-                    ? "Group"
-                    : branchType === "MEDIUM"
-                      ? "Medium"
-                      : "Med/Grp"}
-                </label>
-                <select
-                  value={branch}
-                  onChange={(e) => setBranch(e.target.value)}
-                  className={`${inputClass} cursor-pointer`}
-                  required
-                >
-                  <option value="">
-                    {branchType === "GROUP" ? "Select Group" : "Select Medium"}
-                  </option>
-                  {/* keep the current value selectable even if it is no longer configured */}
-                  {branch && !branchOptions.includes(branch) && (
-                    <option value={branch}>{branch}</option>
-                  )}
-                  {branchOptions.map((b) => (
-                    <option key={b} value={b}>
-                      {b}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <Select
+                label={branchType === "GROUP" ? "Group" : branchType === "MEDIUM" ? "Medium" : "Med/Grp"}
+                value={branch}
+                onChange={(e) => setBranch(e.target.value)}
+                placeholder={branchType === "GROUP" ? "Select Group" : "Select Medium"}
+                // keep the current value selectable even if it is no longer configured
+                options={branch && !branchOptions.includes(branch) ? [branch, ...branchOptions] : branchOptions}
+                required
+              />
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Exam Centre
-                </label>
+              <FormField
+                label="Exam Centre"
+                required
+                hint={seatAssigned ? "Locked: a seat number is already assigned at this centre." : undefined}
+              >
                 <CustomSelect
                   options={centreOptions}
                   value={selectedCentre}
@@ -292,12 +260,7 @@ const OwnerStudentEdit = ({ student, onClose, onSaved }) => {
                   isRequired={true}
                   placeholder="Select Exam Centre"
                 />
-                {seatAssigned && (
-                  <p className="mt-1 text-xs text-gray-500">
-                    Locked: a seat number is already assigned at this centre.
-                  </p>
-                )}
-              </div>
+              </FormField>
             </div>
           </div>
 
@@ -308,18 +271,7 @@ const OwnerStudentEdit = ({ student, onClose, onSaved }) => {
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {readOnlyFields.map((field) => (
-                <div key={field.label}>
-                  <label className="block text-xs font-medium text-gray-500 mb-1">
-                    {field.label}
-                  </label>
-                  <input
-                    type="text"
-                    value={field.value ?? "-"}
-                    readOnly
-                    disabled
-                    className="w-full px-3 h-[38px] text-sm border border-gray-200 rounded-lg bg-gray-100 text-gray-600 cursor-not-allowed"
-                  />
-                </div>
+                <ReadOnlyField key={field.label} inline={false} label={field.label} value={field.value} />
               ))}
             </div>
           </div>

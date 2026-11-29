@@ -8,8 +8,11 @@ import Pagination from "../Generic/Pagination";
 import ImageViewerModal from "../Generic/ImageViewerModal";
 import PdfViewerModal from "../Generic/PdfViewerModal";
 import Button from "../Generic/Button";
-import { FileText, IndianRupee, Search } from "lucide-react";
+import { DateRangeFilter, FilterPanel, FilterSearch, FilterSelect } from "../Generic/FilterControls";
+import { FileText, IndianRupee } from "lucide-react";
 import { fileUrl } from "../../utils/fileUrl";
+import notify from "../../utils/notify";
+import usePagedLoad, { useLatestRequest } from "../../utils/usePagedLoad";
 
 const capitalizeFirstLetter = (string) => {
   if (!string || typeof string !== "string") {
@@ -197,6 +200,7 @@ const PaymentTable = () => {
   }, [user.role, counsellor]);
 
   // Fetch payments data with pagination
+  const nextRequest = useLatestRequest();
   const fetchPaymentsData = () => {
     setLoading(true);
     const params = {
@@ -216,9 +220,11 @@ const PaymentTable = () => {
           : "",
     };
 
+    const isLatest = nextRequest();
     api
       .get("/counsellor/getPayments", { params })
       .then((response) => {
+        if (!isLatest()) return;
         // console.log("Fetched payments data:", response.data);
         setPaymentsData(response.data.payments);
         setTotalCount(response.data.totalCount);
@@ -227,37 +233,21 @@ const PaymentTable = () => {
         setLoading(false);
       })
       .catch((error) => {
+        if (!isLatest()) return;
         console.error("Error fetching data:", error);
         setError("Failed to load data");
         setLoading(false);
       });
   };
 
-  // Fetch payments data when dependencies change
-  useEffect(() => {
-    fetchPaymentsData();
-  }, [
-    currentPage,
-    itemsPerPage,
-    debouncedSearchTerm,
-    selectedCounsellor,
-    startDate,
-    endDate,
-    paymentType,
-    standard,
-  ]);
+  // Load once per change (a filter change on a later page only goes back to page 1)
+  usePagedLoad(fetchPaymentsData, {
+    page: currentPage,
+    setPage: setCurrentPage,
+    filters: [debouncedSearchTerm, selectedCounsellor, startDate, endDate, paymentType, standard],
+    extra: [itemsPerPage],
+  });
 
-  // Reset to first page when filters change
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [
-    debouncedSearchTerm,
-    selectedCounsellor,
-    startDate,
-    endDate,
-    paymentType,
-    standard,
-  ]);
 
   const handlePageChange = (page) => {
     setCurrentPage(page);
@@ -272,16 +262,12 @@ const PaymentTable = () => {
     setStartDate("");
     setEndDate("");
   };
-  const handleRotate = () => {
-    setRotation((prev) => (prev + 90) % 360);
-  };
-
   const handleViewReceipt = (receiptPhoto) => {
     if (receiptPhoto) {
       setSelectedReceiptUrl(fileUrl(receiptPhoto));
       setShowReceiptModal(true);
     } else {
-      alert("No receipt image available.");
+      notify.info("No receipt image available.");
     }
   };
 
@@ -304,7 +290,7 @@ const PaymentTable = () => {
       setCurrentPdfStudent(payment.Student);
       setShowPdfPreview(true);
     } catch (err) {
-      alert(
+      notify.error(
         err.response?.status === 403
           ? "Student not found!"
           : "Receipt download failed.",
@@ -334,7 +320,7 @@ const PaymentTable = () => {
       setCurrentPdfStudent(payment.Student);
       setShowPdfPreview(true);
     } catch (err) {
-      alert(
+      notify.error(
         err.response?.status === 403
           ? "Student not found!"
           : err.response?.data?.message || "GST bill download failed.",
@@ -392,7 +378,7 @@ const PaymentTable = () => {
       window.URL.revokeObjectURL(url);
     } catch (error) {
       console.error(error);
-      alert("Failed to download excel");
+      notify.error("Failed to download excel");
     }
   };
 
@@ -403,109 +389,50 @@ const PaymentTable = () => {
       </h1>
 
       {/* Filters Card */}
-      <div className="bg-white p-4 md:p-5 rounded-xl border border-gray-200 shadow-sm mb-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-start">
-          {/* Search Input */}
-          <div className="w-full">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Search
-            </label>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-              <input
-                type="text"
-                placeholder="Name, ID, receipt..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-9 pr-3 h-[42px] text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-[#094D9E] focus:border-[#094D9E] outline-none transition bg-white"
-              />
-            </div>
-          </div>
+      <FilterPanel>
+        <FilterSearch value={searchTerm} onChange={setSearchTerm} placeholder="Name, ID, receipt..." />
 
-          {/* Counsellor Dropdown (Admin & Sub-Admin) */}
-          {(user.role === "admin" || user.role === "sub-admin") && (
-            <div className="w-full">
-              <CustomMultiSelect
-                label="Counsellor"
-                options={users}
-                value={selectedCounsellor}
-                onChange={setSelectedCounsellor}
-                isRequired={false}
-                placeholder="Select Counsellors"
-              />
-            </div>
-          )}
+        {(user.role === "admin" || user.role === "sub-admin") && (
+          <CustomMultiSelect
+            label="Counsellor"
+            options={users}
+            value={selectedCounsellor}
+            onChange={setSelectedCounsellor}
+            isRequired={false}
+            placeholder="Select Counsellors"
+          />
+        )}
 
-          {/* Payment Type */}
-          <div className="w-full">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Payment Type
-            </label>
-            <select
-              value={paymentType}
-              onChange={(e) => setPaymentType(e.target.value)}
-              className="w-full px-3 h-[42px] text-sm border border-gray-300 rounded-lg bg-white focus:ring-1 focus:ring-[#094D9E] focus:border-[#094D9E] outline-none transition text-gray-700 cursor-pointer"
-            >
-              <option value="">All Payment Types</option>
-              <option value="INITIAL">INITIAL</option>
-              <option value="RECOLLECTION">RECOLLECTION</option>
-            </select>
-          </div>
+        <FilterSelect
+          label="Payment Type"
+          value={paymentType}
+          onChange={setPaymentType}
+          placeholder="All Payment Types"
+          options={["INITIAL", "RECOLLECTION"]}
+        />
 
-          {/* Standard Dropdown */}
-          <div className="w-full">
-            <CustomMultiSelect
-              label="Standard"
-              options={[
-                { label: "9th+10th", value: "9th+10th" },
-                { label: "10th", value: "10th" },
-                { label: "11th+12th", value: "11th+12th" },
-                { label: "12th", value: "12th" },
-              ]}
-              value={standard}
-              onChange={setStandard}
-              isRequired={false}
-              placeholder="Select Standards"
-            />
-          </div>
+        <CustomMultiSelect
+          label="Standard"
+          options={[
+            { label: "9th+10th", value: "9th+10th" },
+            { label: "10th", value: "10th" },
+            { label: "11th+12th", value: "11th+12th" },
+            { label: "12th", value: "12th" },
+          ]}
+          value={standard}
+          onChange={setStandard}
+          isRequired={false}
+          placeholder="Select Standards"
+        />
 
-          {/* From Date */}
-          <div className="w-full">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              From Date
-            </label>
-            <input
-              type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className="w-full px-3 h-[42px] text-sm border border-gray-300 rounded-lg bg-white focus:ring-1 focus:ring-[#094D9E] focus:border-[#094D9E] outline-none transition text-gray-700"
-            />
-          </div>
-
-          {/* To Date */}
-          <div className="w-full">
-            <div className="flex justify-between items-center mb-1">
-              <label className="block text-sm font-medium text-gray-700">
-                To Date
-              </label>
-              {(startDate || endDate) && (
-                <button
-                  onClick={clearDateFilters}
-                  className="text-xs text-red-600 hover:text-red-800 font-medium hover:underline transition"
-                >
-                  Clear Dates
-                </button>
-              )}
-            </div>
-            <input
-              type="date"
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              className="w-full px-3 h-[42px] text-sm border border-gray-300 rounded-lg bg-white focus:ring-1 focus:ring-[#094D9E] focus:border-[#094D9E] outline-none transition text-gray-700"
-            />
-          </div>
-        </div>
-      </div>
+        <DateRangeFilter
+          from={startDate}
+          to={endDate}
+          onFromChange={setStartDate}
+          onToChange={setEndDate}
+          onClear={clearDateFilters}
+        />
+      </FilterPanel>
 
       {/* Action & Total Bar */}
       <div className="mb-6 flex flex-col sm:flex-row gap-4 justify-between items-stretch sm:items-center">

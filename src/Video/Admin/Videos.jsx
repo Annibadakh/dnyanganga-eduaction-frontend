@@ -11,6 +11,9 @@ import VideoUploadPanel from "./VideoUploadPanel";
 import VideoPreviewModal from "./VideoPreviewModal";
 import VideoTopicModal from "./VideoTopicModal";
 import { useVideoTopics, topicOptionsFor } from "./useVideoTopics";
+import confirmDialog from "../../Dashboard/Generic/ConfirmDialog";
+import { LABEL_CLS } from "../../Dashboard/Generic/FormControls";
+import { FILTER_FIELD } from "../../Dashboard/Generic/FilterControls";
 
 const STATUS_STYLE = {
   uploading: "bg-yellow-100 text-yellow-800",
@@ -112,8 +115,8 @@ const Videos = () => {
     }
   };
 
-  const remove = (row) => {
-    if (!window.confirm(`Delete "${row.title}"? The video and all its qualities are removed for good.`)) return;
+  const remove = async (row) => {
+    if (!await confirmDialog({ title: "Delete video", variant: "danger", confirmText: "Delete", message: `Delete "${row.title}"? The video and all its qualities are removed for good.` })) return;
     run(row.id, () => videoApi.delete(`/admin/videos/${row.id}`), "Video deleted");
   };
 
@@ -270,21 +273,21 @@ const Videos = () => {
       <div className="mt-6 md:p-6 p-2 bg-white shadow-custom">
         <div className="flex flex-col md:flex-row md:items-end gap-4 mb-2">
           <div className="w-full md:w-72">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Search</label>
+            <label className={LABEL_CLS}>Search</label>
             <input
               type="text"
               placeholder="Search by title..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="border rounded-lg px-3 h-[42px] w-full text-sm"
+              className={FILTER_FIELD}
             />
           </div>
           <div className="w-full md:w-56">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Standard</label>
+            <label className={LABEL_CLS}>Standard</label>
             <select
               value={standardId}
               onChange={(e) => changeStandardFilter(e.target.value)}
-              className="w-full px-3 h-[42px] text-sm border border-gray-300 rounded-lg bg-white cursor-pointer"
+              className={`${FILTER_FIELD} cursor-pointer`}
             >
               <option value="">All Standards</option>
               {standardOptions.map((o) => (
@@ -295,11 +298,11 @@ const Videos = () => {
             </select>
           </div>
           <div className="w-full md:w-56">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Topic</label>
+            <label className={LABEL_CLS}>Topic</label>
             <select
               value={topicId}
               onChange={(e) => setTopicId(e.target.value)}
-              className="w-full px-3 h-[42px] text-sm border border-gray-300 rounded-lg bg-white cursor-pointer"
+              className={`${FILTER_FIELD} cursor-pointer`}
             >
               <option value="">All Topics</option>
               <option value="none">Without Topic</option>
@@ -311,11 +314,11 @@ const Videos = () => {
             </select>
           </div>
           <div className="w-full md:w-48">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+            <label className={LABEL_CLS}>Status</label>
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value)}
-              className="w-full px-3 h-[42px] text-sm border border-gray-300 rounded-lg bg-white cursor-pointer"
+              className={`${FILTER_FIELD} cursor-pointer`}
             >
               <option value="">All Status</option>
               <option value="ready">Ready</option>
@@ -325,11 +328,11 @@ const Videos = () => {
             </select>
           </div>
           <div className="w-full md:w-40">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Active</label>
+            <label className={LABEL_CLS}>Active</label>
             <select
               value={active}
               onChange={(e) => setActive(e.target.value)}
-              className="w-full px-3 h-[42px] text-sm border border-gray-300 rounded-lg bg-white cursor-pointer"
+              className={`${FILTER_FIELD} cursor-pointer`}
             >
               <option value="">All</option>
               <option value="true">Active</option>
@@ -369,7 +372,7 @@ const Videos = () => {
               </div>
               <div className="p-4 space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Title</label>
+                  <label className={LABEL_CLS}>Title</label>
                   <input
                     type="text"
                     value={editing.title}
@@ -378,7 +381,7 @@ const Videos = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Standard</label>
+                  <label className={LABEL_CLS}>Standard</label>
                   <select
                     value={editing.standardId}
                     onChange={(e) => setEditing((p) => ({ ...p, standardId: e.target.value, topicId: "" }))}
@@ -392,7 +395,7 @@ const Videos = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Topic</label>
+                  <label className={LABEL_CLS}>Topic</label>
                   <select
                     value={editing.topicId}
                     onChange={(e) => setEditing((p) => ({ ...p, topicId: e.target.value }))}

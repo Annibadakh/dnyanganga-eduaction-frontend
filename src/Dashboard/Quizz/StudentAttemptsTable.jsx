@@ -14,6 +14,8 @@ import CustomSelect from "../Generic/CustomSelect";
 import DataTable from "../Generic/DataTable";
 import Pagination from "../Generic/Pagination";
 import { useToast } from "../../useToast";
+import notify from "../../utils/notify";
+import confirmDialog from "../Generic/ConfirmDialog";
 
 const STATUS_BADGE = {
   NOT_STARTED: "bg-gray-100 text-gray-600",
@@ -161,13 +163,13 @@ const StudentAttemptsTable = ({
       window.URL.revokeObjectURL(url);
     } catch (err) {
       console.error("Export failed:", err);
-      alert("Failed to export. Please try again.");
+      notify.error("Failed to export. Please try again.");
     }
   };
 
   const handleReschedule = async (row) => {
     const confirmMsg = `Reschedule quiz for ${row.studentName} (${row.studentId})?\nThis will delete their attempt so they can reattempt the quiz.`;
-    if (!window.confirm(confirmMsg)) return;
+    if (!await confirmDialog({ title: "Reschedule quiz", variant: "warning", confirmText: "Reschedule", message: confirmMsg })) return;
 
     try {
       const res = await api.post(`/quiz/${quizId}/reschedule`, {

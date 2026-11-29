@@ -6,6 +6,7 @@ import { BookOpen, CheckCircle2 } from "lucide-react";
 import ImagePreview from "../Generic/ImagePreview";
 import renderMathText from "../Generic/RenderMathText";
 import Button from "../Generic/Button";
+import notify from "../../utils/notify";
 
 const QUESTIONS_PER_PAGE = 5;
 
@@ -20,7 +21,7 @@ const StudentQuizView = () => {
       const res = await api.get(`/quiz/student/solutions/${quizId}`);
       setData(res.data);
     } catch (err) {
-      alert(err.response?.data?.message || "Error fetching quiz solutions");
+      notify.error(err.response?.data?.message || "Error fetching quiz solutions");
       navigate("../quizzes");
     }
   };

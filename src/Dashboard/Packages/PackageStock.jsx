@@ -6,11 +6,11 @@ import DataTable from "../Generic/DataTable";
 import Pagination from "../Generic/Pagination";
 import CustomSelect from "../Generic/CustomSelect";
 import { StatusBadge, apiMessage, formatCode } from "./packageUtils";
+import { FilterPanel, FilterSearch, FilterSelect } from "../Generic/FilterControls";
 
 // Package stock of a counsellor / sub-admin: counts per standard + Med/Grp, pamphlets, and
 // every package (in stock, incoming, given to which student).
 // Counsellor: own stock. Sub-admin: own + team. Admin / logistics: anyone.
-const inputClass = "w-full p-2 border border-gray-300 rounded-lg bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500";
 
 const PackageStock = () => {
   const { user } = useAuth();
@@ -175,37 +175,29 @@ const PackageStock = () => {
 
       {userId && (
         <>
-          <div className="bg-white p-3 md:p-4 shadow-custom mb-2 grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="sm:col-span-2">
-              <label className="block mb-1 text-sm font-medium text-gray-700">Search</label>
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                }}
-                placeholder="Package code / student ID"
-                className={inputClass}
-              />
-            </div>
-            <div>
-              <label className="block mb-1 text-sm font-medium text-gray-700">Status</label>
-              <select
-                value={status}
-                onChange={(e) => {
-                  setStatus(e.target.value);
-                  setPage(1);
-                }}
-                className={inputClass}
-              >
-                <option value="">All</option>
-                <option value="IN_STOCK">In stock</option>
-                <option value="IN_TRANSIT">Incoming</option>
-                <option value="DISTRIBUTED">Given</option>
-              </select>
-            </div>
-          </div>
+          <FilterPanel columns={3}>
+            <FilterSearch
+              value={search}
+              onChange={(v) => {
+                setSearch(v);
+                setPage(1);
+              }}
+              placeholder="Package code / student ID"
+            />
+            <FilterSelect
+              label="Status"
+              value={status}
+              onChange={(v) => {
+                setStatus(v);
+                setPage(1);
+              }}
+              options={[
+                { value: "IN_STOCK", label: "In stock" },
+                { value: "IN_TRANSIT", label: "Incoming" },
+                { value: "DISTRIBUTED", label: "Given" },
+              ]}
+            />
+          </FilterPanel>
           <DataTable columns={columns} data={list} loading={loading} emptyMessage="No packages found" />
           <Pagination
             currentPage={page}

@@ -180,7 +180,7 @@ export default function ExcelUploader() {
                       <>
                         <button
                           onClick={() => startEditing(index)}
-                          className="px-3 py-1 bg-blue-600 text-white rounded"
+                          className="px-3 py-1 bg-primary hover:bg-blue-700 text-white rounded"
                         >
                           Edit
                         </button>

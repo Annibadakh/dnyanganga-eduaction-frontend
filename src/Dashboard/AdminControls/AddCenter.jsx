@@ -16,7 +16,12 @@ import { useToast } from "../../useToast";
 import Button from "../Generic/Button";
 import DataTable from "../Generic/DataTable";
 import Pagination from "../Generic/Pagination";
-import SelectField from "../Generic/SelectField";
+import { Input, fieldCls } from "../Generic/FormControls";
+import { FilterSearch, FilterSelect } from "../Generic/FilterControls";
+import confirmDialog from "../Generic/ConfirmDialog";
+
+// Small inputs used when a table row is edited in place
+const cellInputCls = fieldCls(false, "py-1 min-w-24");
 
 export default function AddCenter() {
   const { getExamCenter } = useContext(DashboardContext);
@@ -106,12 +111,27 @@ export default function AddCenter() {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
+  // Centre ID is shown as 4 digits (0001); names must not be blank
+  const centreError = ({ id, centerName, collegeName }) => {
+    const n = Number(id);
+    if (!Number.isInteger(n) || n < 1 || n > 9999) return "Centre ID must be a whole number from 1 to 9999";
+    if (String(centerName || "").trim().length < 2) return "Enter the centre name";
+    if (String(collegeName || "").trim().length < 2) return "Enter the college name";
+    return "";
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
+    const problem = centreError({ id: formData.centerId, ...formData });
+    if (problem) return errorToast(problem);
     setSubmitLoader(true);
 
     api
-      .post("/admin/addCenter", formData)
+      .post("/admin/addCenter", {
+        centerId: Number(formData.centerId),
+        centerName: formData.centerName.trim(),
+        collegeName: formData.collegeName.trim(),
+      })
       .then(() => {
         successToast("Centre added!");
         fetchCenters();
@@ -136,10 +156,16 @@ export default function AddCenter() {
   };
 
   const handleSaveEdit = (centerId) => {
+    const problem = centreError({ id: editData.newcenterId, ...editData });
+    if (problem) return errorToast(problem);
     setUpdateLoader(centerId);
 
     api
-      .put(`/admin/editcapicity/${centerId}`, editData)
+      .put(`/admin/editcapicity/${centerId}`, {
+        ...editData,
+        centerName: editData.centerName.trim(),
+        collegeName: editData.collegeName.trim(),
+      })
       .then(() => {
         successToast("Centre details updated!");
         setEditId(null);
@@ -159,11 +185,10 @@ export default function AddCenter() {
   };
 
   const handleResetSeatNumbers = async (centerId) => {
-    const confirm = window.confirm(
+    const confirm = await confirmDialog({ title: "Reset seat numbers", variant: "danger", confirmText: "Reset", message: 
       "⚠️ This will completely reset and regenerate seat numbers for all students alphabetically.\n\n" +
         "Use this only if hall tickets are NOT yet distributed.\n\n" +
-        "This action is IRREVERSIBLE.\n\nDo you want to continue?",
-    );
+        "This action is IRREVERSIBLE.\n\nDo you want to continue?" });
     if (!confirm) return;
 
     try {
@@ -184,11 +209,10 @@ export default function AddCenter() {
 
   // 🔹 Function for Algorithm 2 (Continue)
   const handleContinueSeatNumbers = async (centerId) => {
-    const confirm = window.confirm(
+    const confirm = await confirmDialog({ title: "Continue seat numbers", variant: "warning", confirmText: "Continue", message: 
       "⚠️ This will assign seat numbers ONLY to newly added students, continuing from the last number.\n\n" +
         "Use this only if hall tickets are ALREADY distributed.\n\n" +
-        "This action is IRREVERSIBLE.\n\nDo you want to continue?",
-    );
+        "This action is IRREVERSIBLE.\n\nDo you want to continue?" });
     if (!confirm) return;
 
     try {
@@ -224,7 +248,7 @@ export default function AddCenter() {
                 newcenterId: e.target.value,
               })
             }
-            className="border rounded-md p-1"
+            className={cellInputCls}
           />
         ) : (
           row.centerId.toString().padStart(4, "0")
@@ -243,7 +267,7 @@ export default function AddCenter() {
                 centerName: e.target.value,
               })
             }
-            className="border rounded-md p-1"
+            className={cellInputCls}
           />
         ) : (
           row.centerName
@@ -268,7 +292,7 @@ export default function AddCenter() {
                 collegeName: e.target.value,
               })
             }
-            className="border rounded-md p-1"
+            className={cellInputCls}
           />
         ) : (
           row.collegeName
@@ -352,41 +376,21 @@ export default function AddCenter() {
             Add New Centre
           </h2>
           <form className="space-y-4" onSubmit={handleSubmit}>
-            <div>
-              <label className="block font-semibold">Centre ID</label>
-              <input
-                type="number"
-                name="centerId"
-                onWheel={(e) => e.target.blur()}
-                value={formData.centerId}
-                onChange={handleChange}
-                required
-                className="w-full p-2 border rounded-md"
-              />
-            </div>
-            <div>
-              <label className="block font-semibold">Centre Name</label>
-              <input
-                type="text"
-                name="centerName"
-                value={formData.centerName}
-                onChange={handleChange}
-                required
-                className="w-full p-2 border rounded-md"
-              />
-            </div>
-            <div>
-              <label className="block font-semibold">College Name</label>
-              <input
-                type="text"
-                name="collegeName"
-                value={formData.collegeName}
-                onChange={handleChange}
-                required
-                className="w-full p-2 border rounded-md"
-              />
-            </div>
-            <div className="flex space-x-2">
+            <Input
+              label="Centre ID"
+              type="number"
+              name="centerId"
+              min="1"
+              max="9999"
+              step="1"
+              inputMode="numeric"
+              value={formData.centerId}
+              onChange={handleChange}
+              required
+            />
+            <Input label="Centre Name" name="centerName" value={formData.centerName} onChange={handleChange} required />
+            <Input label="College Name" name="collegeName" value={formData.collegeName} onChange={handleChange} required />
+            <div className="flex flex-wrap gap-2">
               <Button
                 type="submit"
                 disabled={submitLoader}
@@ -411,16 +415,9 @@ export default function AddCenter() {
       {/* Table */}
       <div className="mt-6 p-2 md:p-6 bg-white shadow-custom">
         <div className="overflow-x-auto">
-          <div className="flex justify-between px-4">
-            <input
-              type="text"
-              placeholder="Search Centre..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="border rounded-md px-3 py-2 w-full md:w-80"
-            />
-            <SelectField
-              id="examYear"
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 px-2 md:px-4">
+            <FilterSearch label="Search" value={search} onChange={setSearch} placeholder="Search Centre..." />
+            <FilterSelect
               label="Exam Year"
               value={examYear}
               onChange={(value) => {
@@ -429,7 +426,6 @@ export default function AddCenter() {
               }}
               placeholder="Select Exam Year"
               options={yearOptions}
-              className="w-full md:w-1/4"
             />
           </div>
           <DataTable

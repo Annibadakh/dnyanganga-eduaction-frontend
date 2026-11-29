@@ -3,6 +3,7 @@ import axios from "axios";
 import { readDownloadError } from "../utils/downloadError";
 import { useNavigate } from "react-router-dom";
 import logo from '../Images/logo3.png';
+import notify from "../utils/notify";
 
 const HallTicket = () => {
     const apiUrl = import.meta.env.VITE_API_URL;
@@ -48,7 +49,7 @@ const HallTicket = () => {
             };
             const { code, message } = await readDownloadError(err);
             // NOT_EXAM_YEAR / NOT_ELIGIBLE carry a specific message from the server
-            alert(HALLTICKET_ERROR_MESSAGES[code] || message || "An error occurred while generating the hall ticket.");
+            notify.error(HALLTICKET_ERROR_MESSAGES[code] || message || "An error occurred while generating the hall ticket.");
         } finally {
             setGenerateLoader(false);
         }

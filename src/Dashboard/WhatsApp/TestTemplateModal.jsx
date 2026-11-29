@@ -2,6 +2,7 @@ import { useState } from "react";
 import { CheckCircle2, X, XCircle } from "lucide-react";
 import api from "../../Api";
 import MessagePreview from "./MessagePreview";
+import { LABEL_CLS, RequiredMark } from "../Generic/FormControls";
 
 const TestTemplateModal = ({ template, onClose }) => {
   const [phone, setPhone] = useState("");
@@ -62,7 +63,7 @@ const TestTemplateModal = ({ template, onClose }) => {
           <div className="space-y-3">
             {/* Phone Input */}
             <div>
-              <label className="block text-sm font-medium text-black mb-1">Phone Number *</label>
+              <label className={LABEL_CLS}>Phone Number<RequiredMark /></label>
               <div className="flex">
                 <span className="px-3 py-2 border border-r-0 border-gray-300 rounded-l bg-gray-50 text-gray-600">+91</span>
                 <input
@@ -83,8 +84,9 @@ const TestTemplateModal = ({ template, onClose }) => {
                 <h4 className="text-sm font-semibold text-secondary">Variable Values</h4>
                 {variables.map((variable) => (
                   <div key={variable.id ?? variable.var_index}>
-                    <label className="block text-sm mb-1">
-                      {variable.label} <span className="text-gray-500 font-mono">{`{{${variable.var_index}}}`}</span> *
+                    <label className={LABEL_CLS}>
+                      {variable.label} <span className="text-gray-500 font-mono">{`{{${variable.var_index}}}`}</span>
+                      <RequiredMark />
                     </label>
                     <input
                       type="text"

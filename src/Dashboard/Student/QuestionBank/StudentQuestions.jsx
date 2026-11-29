@@ -6,6 +6,7 @@ import Button from "../../Generic/Button";
 import Pagination from "../../Generic/Pagination";
 import renderMathText from "../../Generic/RenderMathText";
 import ImagePreview from "../../Generic/ImagePreview";
+import notify from "../../../utils/notify";
 
 const QUESTIONS_PER_PAGE = 10;
 
@@ -28,7 +29,7 @@ const StudentQuestions = () => {
       setData(res.data);
     } catch (err) {
       console.error(err);
-      alert("Error fetching questions");
+      notify.error("Error fetching questions");
     } finally {
       setLoading(false);
     }

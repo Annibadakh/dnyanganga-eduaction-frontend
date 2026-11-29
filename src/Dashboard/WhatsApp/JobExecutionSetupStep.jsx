@@ -3,6 +3,7 @@ import { CalendarClock, ChevronLeft, FileSpreadsheet, Send, Users } from "lucide
 import { FileUploadHook } from "../FileUpload/FileUploadHook";
 import FileUpload from "../FileUpload/FileUpload";
 import MessagePreview from "./MessagePreview";
+import { LABEL_CLS, RequiredMark, fieldCls } from "../Generic/FormControls";
 
 const HEADER_TITLES = { image: "Job Header Image", video: "Job Header Video", document: "Job Header Document" };
 
@@ -238,20 +239,20 @@ const JobExecutionSetupStep = ({ template, excel, saving, progress, onBack, onSu
           <Section title="Job Details">
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-1">Job Name *</label>
+                <label className={LABEL_CLS}>Job Name<RequiredMark /></label>
                 <input
                   type="text"
                   value={jobName}
                   onChange={(e) => setJobName(e.target.value)}
-                  className="border border-gray-300 p-2 w-full rounded focus:outline-none focus:border-primary bg-white"
+                  className={fieldCls(false)}
                   placeholder="e.g. Result Announcement - Feb"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1">
+                <label className={LABEL_CLS}>
                   <CalendarClock size={14} className="inline mr-1" />
-                  Schedule Date &amp; Time *
+                  Schedule Date &amp; Time<RequiredMark />
                 </label>
                 <div className="grid grid-cols-3 sm:grid-cols-[1fr_auto_auto_auto] gap-2">
                   <input
@@ -259,19 +260,19 @@ const JobExecutionSetupStep = ({ template, excel, saving, progress, onBack, onSu
                     value={scheduleDate}
                     min={todayISO()}
                     onChange={(e) => setScheduleDate(e.target.value)}
-                    className="border border-gray-300 p-2 rounded col-span-3 sm:col-span-1 bg-white"
+                    className={fieldCls(false, "col-span-3 sm:col-span-1")}
                   />
-                  <select value={scheduleHour} onChange={(e) => setScheduleHour(e.target.value)} className="border border-gray-300 p-2 rounded bg-white">
+                  <select value={scheduleHour} onChange={(e) => setScheduleHour(e.target.value)} className={fieldCls(false)}>
                     {Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, "0")).map((h) => (
                       <option key={h} value={h}>{h}</option>
                     ))}
                   </select>
-                  <select value={scheduleMinute} onChange={(e) => setScheduleMinute(e.target.value)} className="border border-gray-300 p-2 rounded bg-white">
+                  <select value={scheduleMinute} onChange={(e) => setScheduleMinute(e.target.value)} className={fieldCls(false)}>
                     {Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0")).map((m) => (
                       <option key={m} value={m}>{m}</option>
                     ))}
                   </select>
-                  <select value={schedulePeriod} onChange={(e) => setSchedulePeriod(e.target.value)} className="border border-gray-300 p-2 rounded bg-white">
+                  <select value={schedulePeriod} onChange={(e) => setSchedulePeriod(e.target.value)} className={fieldCls(false)}>
                     <option value="AM">AM</option>
                     <option value="PM">PM</option>
                   </select>

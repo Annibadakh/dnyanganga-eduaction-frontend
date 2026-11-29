@@ -1,8 +1,14 @@
-import React, { useEffect, useState, Fragment, useRef } from "react";
+import React, { useEffect, useState, Fragment } from "react";
 import api from "../../Api";
 import { Dialog, Transition } from "@headlessui/react";
 import EditTransactionModal from "./EditTransactionModal";
 import Pagination from "../Generic/Pagination";
+import Button from "../Generic/Button";
+import DataTable from "../Generic/DataTable";
+import confirmDialog from "../Generic/ConfirmDialog";
+import CustomSelect from "../Generic/CustomSelect";
+import { DateRangeFilter, FilterPanel, FilterSelect } from "../Generic/FilterControls";
+import { REMARK_FILTER_OPTIONS, STATUS_OPTIONS } from "./collectionOptions";
 import { useToast } from "../../useToast";
 import { Pencil, Trash2 } from "lucide-react";
 import { fileUrl } from "../../utils/fileUrl";
@@ -27,16 +33,10 @@ const AdminCollection = () => {
 
   // Filter states
   const [selectedUser, setSelectedUser] = useState("");
-  const [selectedUserName, setSelectedUserName] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [remarkFilter, setRemarkFilter] = useState("");
-
-  // User dropdown states
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [userSearch, setUserSearch] = useState("");
-  const dropdownRef = useRef(null);
 
   // Proof modal state
   const [showProofModal, setShowProofModal] = useState(false);
@@ -97,48 +97,19 @@ const AdminCollection = () => {
     fetchTransactions(1, newLimit);
   };
 
-  const handleSelectUser = (uuid, name) => {
+  const handleSelectUser = (uuid) => {
     setSelectedUser(uuid);
-    setSelectedUserName(name);
-    setIsDropdownOpen(false);
-    setUserSearch("");
     setCurrentPage(1);
-  };
-
-  const handleUserSearchChange = (e) => {
-    setUserSearch(e.target.value);
-  };
-
-  const toggleDropdown = () => {
-    setIsDropdownOpen(!isDropdownOpen);
-    if (!isDropdownOpen) {
-      setUserSearch("");
-    }
-  };
-
-  const handleClickOutside = (event) => {
-    if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-      setIsDropdownOpen(false);
-      setUserSearch("");
-    }
   };
 
   const clearFilters = () => {
     setSelectedUser("");
-    setSelectedUserName("");
     setStartDate("");
     setEndDate("");
     setStatusFilter("");
     setRemarkFilter("");
     setCurrentPage(1);
   };
-
-  useEffect(() => {
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, []);
 
   useEffect(() => {
     fetchUsers();
@@ -181,11 +152,15 @@ const AdminCollection = () => {
     }
   };
 
-  const filteredUsers = users.filter((u) =>
-    u.name.toLowerCase().includes(userSearch.toLowerCase()),
-  );
-
-  const handleDelete = async (id) => {
+  const handleDelete = async (txn) => {
+    const ok = await confirmDialog({
+      title: "Delete transaction?",
+      message: `₹${Number(txn.amountPaid).toLocaleString("en-IN")} from ${txn.User?.name || "this counsellor"} will be deleted. This cannot be undone.`,
+      confirmText: "Delete",
+      variant: "danger",
+    });
+    if (!ok) return;
+    const id = txn.id;
     try {
       await api.delete(`/counsellor/collection/deleteTransaction/${id}`);
       successToast("Transaction deleted successfully");
@@ -223,8 +198,81 @@ const AdminCollection = () => {
       link.remove();
     } catch (error) {
       console.error("Export failed", error);
+      errorToast("Could not export Excel. Please try again.");
     }
   };
+
+  const askReject = async (txn) => {
+    const ok = await confirmDialog({
+      title: "Reject this collection?",
+      message: `₹${Number(txn.amountPaid).toLocaleString("en-IN")} from ${txn.User?.name || "this counsellor"} will be marked as rejected.`,
+      confirmText: "Reject",
+      variant: "danger",
+    });
+    if (ok) changeStatus(txn.id, "rejected");
+  };
+
+  const columns = [
+    { header: "Sr. No.", render: (_, idx) => (currentPage - 1) * itemsPerPage + idx + 1 },
+    { header: "Date", render: (txn) => new Date(txn.paymentDate).toLocaleDateString("en-GB") },
+    { header: "Counsellor Name", render: (txn) => txn.User?.name },
+    { header: "Amount Paid", render: (txn) => `₹${Number(txn.amountPaid).toLocaleString("en-IN")}` },
+    { header: "Remark", accessor: "remark" },
+    {
+      header: "Proof",
+      render: (txn) =>
+        txn.proofUrl ? (
+          <button type="button" onClick={() => handleViewProof(txn.proofUrl)} className="text-blue-500 underline">
+            View Proof
+          </button>
+        ) : (
+          "No Proof"
+        ),
+    },
+    {
+      header: "Status",
+      render: (txn) =>
+        txn.verifyStatus === "verified" ? (
+          <span className="text-green-600 font-semibold">Approved</span>
+        ) : txn.verifyStatus === "rejected" ? (
+          <span className="text-red-600 font-semibold">Rejected</span>
+        ) : (
+          <div className="flex justify-center gap-2">
+            <Button variant="success" className="px-2 py-1 text-xs" onClick={() => changeStatus(txn.id, "verified")}>
+              Approve
+            </Button>
+            <Button variant="danger" className="px-2 py-1 text-xs" onClick={() => askReject(txn)}>
+              Reject
+            </Button>
+          </div>
+        ),
+    },
+    {
+      header: "Actions",
+      render: (txn) => (
+        <div className="flex justify-center gap-2">
+          <Button
+            variant="info"
+            className="px-3 py-1 text-xs"
+            startIcon={<Pencil className="w-3 h-3" />}
+            onClick={() => handleEditTransaction(txn)}
+          >
+            Edit
+          </Button>
+          <Button
+            variant="danger"
+            className="px-3 py-1 text-xs"
+            startIcon={<Trash2 className="w-3 h-3" />}
+            onClick={() => handleDelete(txn)}
+          >
+            Delete
+          </Button>
+        </div>
+      ),
+    },
+  ];
+
+  const counsellorOptions = users.map((u) => ({ value: u.uuid, label: u.name }));
 
   return (
     <div className="p-4 container mx-auto">
@@ -233,160 +281,43 @@ const AdminCollection = () => {
       </h1>
 
       {/* Filters Section */}
-      <div className="bg-white p-4 md:p-6 shadow-custom mb-6">
-        <h2 className="text-xl font-semibold text-secondary mb-4">Filters</h2>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-4">
-          {/* User Selection Dropdown */}
-          <div className="relative" ref={dropdownRef}>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Select Counsellor
-            </label>
-            <div
-              onClick={toggleDropdown}
-              className="w-full p-2 border rounded-md cursor-pointer bg-white flex justify-between items-center hover:border-gray-400"
-            >
-              <span className={selectedUser ? "text-black" : "text-gray-500"}>
-                {selectedUserName || "-- Select Counsellor --"}
-              </span>
-              <svg
-                className={`w-5 h-5 transition-transform ${isDropdownOpen ? "rotate-180" : ""}`}
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M19 9l-7 7-7-7"
-                />
-              </svg>
-            </div>
-
-            {isDropdownOpen && (
-              <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-hidden">
-                <div className="p-2 border-b">
-                  <input
-                    type="text"
-                    placeholder="Search counsellor..."
-                    value={userSearch}
-                    onChange={handleUserSearchChange}
-                    className="w-full p-2 border rounded-md text-sm"
-                    autoFocus
-                  />
-                </div>
-
-                <div className="max-h-40 overflow-y-auto">
-                  <div
-                    onClick={() => handleSelectUser("", "")}
-                    className="p-2 hover:bg-gray-100 cursor-pointer text-gray-500"
-                  >
-                    -- All Counsellors --
-                  </div>
-                  {filteredUsers.length > 0 ? (
-                    filteredUsers.map((user) => (
-                      <div
-                        key={user.uuid}
-                        onClick={() => handleSelectUser(user.uuid, user.name)}
-                        className={`p-2 hover:bg-gray-100 cursor-pointer ${
-                          selectedUser === user.uuid
-                            ? "bg-blue-50 text-blue-600"
-                            : ""
-                        }`}
-                      >
-                        {user.name}
-                      </div>
-                    ))
-                  ) : (
-                    <div className="p-2 text-gray-500 text-center">
-                      No counsellors found matching "{userSearch}"
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Start Date */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              From Date
-            </label>
-            <input
-              type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className="w-full p-2 border rounded-md"
-            />
-          </div>
-
-          {/* End Date */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              To Date
-            </label>
-            <input
-              type="date"
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              className="w-full p-2 border rounded-md"
-            />
-          </div>
-
-          {/* Status Filter */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Status
-            </label>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full p-2 border rounded-md"
-            >
-              <option value="">-- All Status --</option>
-              <option value="pending">Pending</option>
-              <option value="verified">Approved</option>
-              <option value="rejected">Rejected</option>
-            </select>
-          </div>
-
-          {/* Remark Filter */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Remark
-            </label>
-            <select
-              value={remarkFilter}
-              onChange={(e) => setRemarkFilter(e.target.value)}
-              className="w-full p-2 border rounded-md"
-            >
-              <option value="">-- All Remarks --</option>
-              <option value="Dnyanganga Axis Bank">Dnyanganga Axis Bank</option>
-              <option value="Dnyanganga Yes Bank">Dnyanganga Yes Bank</option>
-              <option value="Amol Sir Personal">Amol Sir Personal</option>
-              <option value="Sagar Sir Personal">Sagar Sir Personal</option>
-              <option value="Other">Other</option>
-            </select>
-          </div>
-        </div>
-
-        {/* Clear Filters Button */}
-        <div className="flex justify-end gap-2">
-          <button
-            onClick={clearFilters}
-            className="px-4 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600 transition-colors"
-          >
-            Clear Filters
-          </button>
-          <button
-            onClick={handleExportExcel}
-            className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700"
-          >
-            Export Excel
-          </button>
-        </div>
-      </div>
+      <FilterPanel
+        columns={4}
+        actions={
+          <>
+            <Button variant="outline" onClick={clearFilters} className="w-full sm:w-auto">
+              Clear Filters
+            </Button>
+            <Button variant="success" onClick={handleExportExcel} className="w-full sm:w-auto">
+              Export Excel
+            </Button>
+          </>
+        }
+      >
+        <CustomSelect
+          label="Counsellor"
+          placeholder="All Counsellors"
+          isRequired={false}
+          options={counsellorOptions}
+          value={counsellorOptions.find((o) => o.value === selectedUser) || null}
+          onChange={(opt) => handleSelectUser(opt?.value || "")}
+        />
+        <DateRangeFilter from={startDate} to={endDate} onFromChange={setStartDate} onToChange={setEndDate} />
+        <FilterSelect
+          label="Status"
+          value={statusFilter}
+          onChange={setStatusFilter}
+          placeholder="All Status"
+          options={STATUS_OPTIONS}
+        />
+        <FilterSelect
+          label="Remark"
+          value={remarkFilter}
+          onChange={setRemarkFilter}
+          placeholder="All Remarks"
+          options={REMARK_FILTER_OPTIONS}
+        />
+      </FilterPanel>
 
       {/* Statistics Section */}
       <div className="bg-white p-4 md:p-6 shadow-custom mb-6">
@@ -522,100 +453,7 @@ const AdminCollection = () => {
           <h2 className="text-xl font-semibold text-secondary mb-4">
             Transaction History ({totalCount} records)
           </h2>
-          <div className="overflow-x-auto">
-            <table className="min-w-full table-auto text-center border border-gray-300">
-              <thead className="bg-primary text-white">
-                <tr>
-                  <th className="p-2 border whitespace-nowrap">Sr. No.</th>
-                  <th className="p-2 border whitespace-nowrap">Date</th>
-                  <th className="p-2 border whitespace-nowrap">
-                    Counsellor Name
-                  </th>
-                  <th className="p-2 border whitespace-nowrap">Amount Paid</th>
-                  <th className="p-2 border whitespace-nowrap">Remark</th>
-                  <th className="p-2 border whitespace-nowrap">Proof</th>
-                  <th className="p-2 border whitespace-nowrap">Status</th>
-                  <th className="p-2 border whitespace-nowrap">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {transactions.map((txn, idx) => (
-                  <tr key={txn.id} className="hover:bg-gray-100">
-                    <td className="p-2 border whitespace-nowrap">
-                      {(currentPage - 1) * itemsPerPage + idx + 1}
-                    </td>
-                    <td className="p-2 border whitespace-nowrap">
-                      {new Date(txn.paymentDate).toLocaleDateString("en-GB")}
-                    </td>
-                    <td className="p-2 border whitespace-nowrap">
-                      {txn.User.name}
-                    </td>
-                    <td className="p-2 border whitespace-nowrap">
-                      ₹{txn.amountPaid.toLocaleString("en-IN")}
-                    </td>
-                    <td className="p-2 border whitespace-nowrap">
-                      {txn.remark}
-                    </td>
-                    <td className="p-2 border whitespace-nowrap">
-                      {txn.proofUrl ? (
-                        <button
-                          onClick={() => handleViewProof(txn.proofUrl)}
-                          className="text-blue-500 underline"
-                        >
-                          View Proof
-                        </button>
-                      ) : (
-                        "No Proof"
-                      )}
-                    </td>
-                    <td className="p-2 border whitespace-nowrap">
-                      {txn.verifyStatus == "verified" ? (
-                        <span className="text-green-600 font-semibold">
-                          Approved
-                        </span>
-                      ) : txn.verifyStatus == "rejected" ? (
-                        <span className="text-red-600 font-semibold">
-                          Rejected
-                        </span>
-                      ) : (
-                        <div className="space-x-2">
-                          <button
-                            onClick={() => changeStatus(txn.id, "verified")}
-                            className="px-2 py-1 bg-green-500 text-white rounded text-xs hover:bg-green-600"
-                          >
-                            Approve
-                          </button>
-                          <button
-                            onClick={() => changeStatus(txn.id, "rejected")}
-                            className="px-2 py-1 bg-red-500 text-white rounded text-xs hover:bg-red-600"
-                          >
-                            Reject
-                          </button>
-                        </div>
-                      )}
-                    </td>
-                    <td className="p-2 border flex gap-2 whitespace-nowrap">
-                      <button
-                        onClick={() => handleEditTransaction(txn)}
-                        className="px-3 py-1 bg-blue-500 text-white rounded text-xs hover:bg-blue-600 flex items-center gap-1 mx-auto"
-                      >
-                        <Pencil className="w-3 h-3" />
-                        Edit
-                      </button>
-
-                      <button
-                        onClick={() => handleDelete(txn.id)}
-                        className="px-3 py-1 bg-red-500 text-white rounded text-xs hover:bg-red-600 flex items-center gap-1 mx-auto"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                        Delete
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable columns={columns} data={transactions} wrapperClassName="" />
           <Pagination
             currentPage={currentPage}
             totalPages={totalPages}

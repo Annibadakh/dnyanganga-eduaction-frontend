@@ -2,6 +2,7 @@ import React, { useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import { Camera, Upload, X, FileText } from "lucide-react";
 import ImageFrameEditor from "./ImageFrameEditor";
+import notify from "../../utils/notify";
 
 const FileUpload = ({
   title,
@@ -68,7 +69,7 @@ const FileUpload = ({
         if (videoRef.current) videoRef.current.srcObject = mediaStream;
       }, 100);
     } catch {
-      alert("Unable to access camera. Please check permissions.");
+      notify.error("Unable to access camera. Please check permissions.");
     }
   };
 
@@ -160,7 +161,7 @@ const FileUpload = ({
                 <button
                   type="button"
                   onClick={capturePhoto}
-                  className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 flex items-center gap-2"
+                  className="px-4 py-2 bg-primary text-white rounded hover:bg-blue-700 flex items-center gap-2"
                 >
                   <Camera size={16} /> Capture & Frame
                 </button>
@@ -235,7 +236,7 @@ const FileUpload = ({
                   <button
                     type="button"
                     onClick={startCamera}
-                    className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 flex items-center gap-2"
+                    className="px-4 py-2 bg-primary text-white rounded hover:bg-blue-700 flex items-center gap-2"
                   >
                     <Camera size={16} /> Take {title}
                   </button>

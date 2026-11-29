@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import api from "../../Api";
 import { useToast } from "../../useToast";
+import Button from "../Generic/Button";
+import { FILTER_FIELD } from "../Generic/FilterControls";
 
 // Admin → User Management → Add Batch: add a batch, rename it, activate / deactivate it.
 // Batches are never deleted (users may point at them) — an inactive batch just can't be picked.
@@ -67,15 +69,11 @@ const UserBatchModal = ({ batches, onClose, onChanged }) => {
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Enter Batch Title"
             maxLength={100}
-            className="w-full sm:flex-1 px-3 h-[42px] border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-300"
+            className={`${FILTER_FIELD} sm:flex-1`}
           />
-          <button
-            type="submit"
-            disabled={busy === "new"}
-            className="bg-primary text-white px-4 h-[42px] rounded-md hover:bg-blue-700 disabled:opacity-50"
-          >
+          <Button type="submit" loading={busy === "new"} className="h-[42px]">
             Add Batch
-          </button>
+          </Button>
         </form>
 
         <div className="p-4 overflow-y-auto space-y-2">

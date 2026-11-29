@@ -16,6 +16,7 @@ import {
 import StudentAttemptsTable from "./StudentAttemptsTable";
 import CustomSelect from "../Generic/CustomSelect";
 import logo from "../../Images/logo3.png";
+import notify from "../../utils/notify";
 
 // ---------------- STAT CARD ----------------
 const STAT_CARD_CONFIG = {
@@ -518,7 +519,7 @@ const QuizAnalytics = () => {
       link.click();
     } catch (err) {
       console.error("Poster generation failed:", err);
-      alert("Failed to generate poster. Please try again.");
+      notify.error("Failed to generate poster. Please try again.");
     } finally {
       setDownloading(false);
     }

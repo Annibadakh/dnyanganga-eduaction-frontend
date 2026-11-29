@@ -4,6 +4,11 @@ import CustomSelect from "../Generic/CustomSelect";
 import CustomMultiSelect from "../Generic/CustomMultiSelect";
 import Button from "../Generic/Button";
 import { useNavigate } from "react-router-dom";
+import notify from "../../utils/notify";
+import useFormErrors, { FieldError } from "../Generic/useFormErrors";
+import { LABEL_CLS, RequiredMark } from "../Generic/FormControls";
+import { todayISO } from "../../utils/validators";
+import { validateQuiz } from "./quizValidation";
 
 const QuizCreate = () => {
   const navigate = useNavigate();
@@ -23,6 +28,12 @@ const QuizCreate = () => {
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const { errors, clearError, inputCls: fieldCls, errAttr, showErrors } = useFormErrors();
+  // setter that also clears that field's error
+  const edit = (name, setter) => (value) => {
+    clearError(name);
+    setter(value);
+  };
 
   // ---------------- FETCH ----------------
   const fetchStandards = async () => {
@@ -69,17 +80,22 @@ const QuizCreate = () => {
       fetchSubjects(selectedStandard.value);
       setSelectedSubjects([]);
       setChapters([]);
+      setChapterData([]); // counts belong to the old standard's chapters
     }
   }, [selectedStandard]);
 
   useEffect(() => {
     if (selectedSubjects.length > 0) {
       fetchChapters(selectedSubjects.map((s) => s.value));
+    } else {
+      setChapters([]);
+      setChapterData([]);
     }
   }, [selectedSubjects]);
 
   // ---------------- HELPERS ----------------
-  const updateCount = (chapterId, value) =>
+  const updateCount = (chapterId, value) => {
+    clearError("totalQuestions");
     setChapterData((prev) =>
       prev.map((ch) =>
         ch.chapterId === chapterId
@@ -91,20 +107,33 @@ const QuizCreate = () => {
           : ch,
       ),
     );
+  };
 
   const totalQuestions = chapterData.reduce((sum, ch) => sum + ch.queCount, 0);
   const totalMarks = totalQuestions * marksPerQue;
 
   // ---------------- SUBMIT ----------------
   const handleSubmit = async () => {
+    const found = await validateQuiz({
+      title,
+      standard: selectedStandard,
+      subjects: selectedSubjects,
+      totalQuestions,
+      marksPerQue,
+      duration,
+      quizDate,
+      startTime,
+      endTime,
+    });
+    if (Object.keys(found).length) return showErrors(found);
     try {
       setSubmitting(true);
       const payload = {
         title,
         standardId: selectedStandard.value,
         selectionType,
-        marksPerQue,
-        duration,
+        marksPerQue: Number(marksPerQue),
+        duration: Number(duration),
         quizDate,
         startTime,
         endTime,
@@ -113,19 +142,18 @@ const QuizCreate = () => {
         chapters: chapterData.filter((c) => c.queCount > 0),
       };
       await api.post("/quiz", payload);
-      alert("Quiz Created ✅");
+      notify.success("Quiz Created ✅");
       navigate("../");
     } catch (err) {
       console.error(err);
-      alert("Error creating quiz");
+      notify.error(err.response?.data?.message || "Error creating quiz");
     } finally {
       setSubmitting(false);
     }
   };
 
-  const inputCls =
-    "w-full p-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 transition";
-  const labelCls = "block text-sm text-gray-600 mb-1";
+  const inputCls = fieldCls();
+  const labelCls = LABEL_CLS;
 
   return (
     <div className="p-2 container mx-auto">
@@ -143,32 +171,35 @@ const QuizCreate = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Title */}
           <div className="md:col-span-2">
-            <label className={labelCls}>Quiz Title</label>
+            <label className={labelCls}>Quiz Title<RequiredMark /></label>
             <input
               type="text"
               placeholder="Enter quiz title"
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className={inputCls}
-              required
+              maxLength={150}
+              onChange={(e) => edit("title", setTitle)(e.target.value)}
+              className={fieldCls("title")}
+              {...errAttr("title")}
             />
+            <FieldError msg={errors.title} />
           </div>
 
           {/* Standard */}
           <div>
-            <label className={labelCls}>Standard</label>
+            <label className={labelCls}>Standard<RequiredMark /></label>
             <CustomSelect
               options={standards}
               value={selectedStandard}
-              onChange={setSelectedStandard}
+              onChange={edit("standard", setSelectedStandard)}
               placeholder="Select Standard"
               isRequired={true}
             />
+            <div {...errAttr("standard")}><FieldError msg={errors.standard} /></div>
           </div>
 
           {/* Selection Type */}
           <div>
-            <label className={labelCls}>Selection Type</label>
+            <label className={labelCls}>Selection Type<RequiredMark /></label>
             <select
               value={selectionType}
               onChange={(e) => setSelectionType(e.target.value)}
@@ -186,10 +217,12 @@ const QuizCreate = () => {
               label="Subjects"
               options={subjects}
               value={selectedSubjects}
-              onChange={setSelectedSubjects}
+              onChange={edit("subjects", setSelectedSubjects)}
               placeholder="Select Subjects"
               isRequired={true}
+              error={!!errors.subjects}
             />
+            <div {...errAttr("subjects")}><FieldError msg={errors.subjects} /></div>
           </div>
         </div>
       </div>
@@ -240,55 +273,68 @@ const QuizCreate = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className={labelCls}>Marks per Question</label>
+            <label className={labelCls}>Marks per Question<RequiredMark /></label>
             <input
               type="number"
               value={marksPerQue}
-              onChange={(e) => setMarksPerQue(e.target.value)}
+              onChange={(e) => edit("marksPerQue", setMarksPerQue)(e.target.value)}
               placeholder="e.g. 1"
-              className={inputCls}
+              className={fieldCls("marksPerQue")}
+              {...errAttr("marksPerQue")}
+              min="0.5" step="0.5" inputMode="decimal" onWheel={(e) => e.target.blur()}
             />
+            <FieldError msg={errors.marksPerQue} />
           </div>
 
           <div>
-            <label className={labelCls}>Duration (minutes)</label>
+            <label className={labelCls}>Duration (minutes)<RequiredMark /></label>
             <input
               type="number"
               value={duration}
-              onChange={(e) => setDuration(e.target.value)}
+              onChange={(e) => edit("duration", setDuration)(e.target.value)}
               placeholder="e.g. 60"
-              className={inputCls}
+              className={fieldCls("duration")}
+              {...errAttr("duration")}
+              min="1" step="1" inputMode="numeric" onWheel={(e) => e.target.blur()}
             />
+            <FieldError msg={errors.duration} />
           </div>
 
           <div>
-            <label className={labelCls}>Quiz Date</label>
+            <label className={labelCls}>Quiz Date<RequiredMark /></label>
             <input
               type="date"
               value={quizDate}
-              onChange={(e) => setQuizDate(e.target.value)}
-              className={inputCls}
+              onChange={(e) => edit("quizDate", setQuizDate)(e.target.value)}
+              className={fieldCls("quizDate")}
+              {...errAttr("quizDate")}
+              min={todayISO()}
             />
+            <FieldError msg={errors.quizDate} />
           </div>
 
           <div>
-            <label className={labelCls}>Start Time</label>
+            <label className={labelCls}>Start Time<RequiredMark /></label>
             <input
               type="time"
               value={startTime}
-              onChange={(e) => setStartTime(e.target.value)}
-              className={inputCls}
+              onChange={(e) => edit("startTime", setStartTime)(e.target.value)}
+              className={fieldCls("startTime")}
+              {...errAttr("startTime")}
             />
+            <FieldError msg={errors.startTime} />
           </div>
 
           <div>
-            <label className={labelCls}>End Time</label>
+            <label className={labelCls}>End Time<RequiredMark /></label>
             <input
               type="time"
               value={endTime}
-              onChange={(e) => setEndTime(e.target.value)}
-              className={inputCls}
+              onChange={(e) => edit("endTime", setEndTime)(e.target.value)}
+              className={fieldCls("endTime")}
+              {...errAttr("endTime")}
             />
+            <FieldError msg={errors.endTime} />
           </div>
         </div>
       </div>
@@ -309,9 +355,16 @@ const QuizCreate = () => {
         </div>
       </div>
 
+      {errors.totalQuestions && (
+        <div className="mb-4" {...errAttr("totalQuestions")}>
+          <FieldError msg={errors.totalQuestions} />
+        </div>
+      )}
+
       {/* ── Submit ── */}
       <div className="flex justify-end gap-3">
         <button
+          type="button"
           onClick={() => navigate("../")}
           className="px-5 py-2 rounded-lg text-sm font-semibold text-gray-600 border border-gray-300
                      hover:bg-gray-50 transition-colors"

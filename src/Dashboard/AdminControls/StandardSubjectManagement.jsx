@@ -18,6 +18,10 @@ import {
   BookOpen,
   ReceiptText,
 } from "lucide-react";
+import confirmDialog from "../Generic/ConfirmDialog";
+import Tabs from "../Generic/Tabs";
+import { LABEL_CLS, RequiredMark, fieldCls } from "../Generic/FormControls";
+import { FILTER_FIELD } from "../Generic/FilterControls";
 
 const ELIGIBILITY_OPTIONS = [
   { value: "hallticket", label: "Hall Ticket" },
@@ -210,11 +214,10 @@ function StandardSubjectManagement() {
       Number(stdForm.totalFees) !== Number(editingStandard.totalFees) &&
       editingStandard.totalStudentCount > 0
     ) {
-      const ok = window.confirm(
+      const ok = await confirmDialog({ title: "Change fee", variant: "warning", message: 
         `${editingStandard.totalStudentCount} student(s) are registered in ${editingStandard.name}.\n` +
           `They keep their current fee of Rs.${Number(editingStandard.totalFees).toLocaleString("en-IN")}. ` +
-          `Only new registrations will use Rs.${Number(stdForm.totalFees).toLocaleString("en-IN")}.\n\nContinue?`,
-      );
+          `Only new registrations will use Rs.${Number(stdForm.totalFees).toLocaleString("en-IN")}.\n\nContinue?` });
       if (!ok) return;
     }
     setStdLoader(true);
@@ -243,11 +246,10 @@ function StandardSubjectManagement() {
   };
 
   const toggleStandardActive = async (standard) => {
-    const ok = window.confirm(
+    const ok = await confirmDialog({ title: "Change status", message: 
       standard.isActive
         ? `Deactivate ${standard.name}?\nIt will no longer be offered for new registrations. Existing students are not affected.`
-        : `Activate ${standard.name}?\nIt will be offered for new registrations again.`,
-    );
+        : `Activate ${standard.name}?\nIt will be offered for new registrations again.` });
     if (!ok) return;
     try {
       await api.put(`/admin/standard/${standard.id}`, {
@@ -263,11 +265,10 @@ function StandardSubjectManagement() {
   };
 
   const toggleStandardGstBill = async (standard) => {
-    const ok = window.confirm(
+    const ok = await confirmDialog({ title: "Change bill type", message: 
       standard.isGSTBill
         ? `Switch ${standard.name} receipts to the normal bill?`
-        : `Switch ${standard.name} receipts to the GST bill?`,
-    );
+        : `Switch ${standard.name} receipts to the GST bill?` });
     if (!ok) return;
     try {
       await api.put(`/admin/standard/${standard.id}`, {
@@ -437,11 +438,10 @@ function StandardSubjectManagement() {
 
   const deleteSubject = async (subject) => {
     if (
-      !window.confirm(
+      !await confirmDialog({ title: "Delete subject", variant: "danger", confirmText: "Delete", message: 
         `Delete "${subject.subjectName}" permanently?\n\n` +
           "A subject that already has chapters, questions, quizzes or marks cannot be deleted. " +
-          "Use Deactivate for those instead.",
-      )
+          "Use Deactivate for those instead." })
     )
       return;
     try {
@@ -456,9 +456,8 @@ function StandardSubjectManagement() {
   const toggleSubjectActive = async (subject) => {
     if (
       subject.isActive &&
-      !window.confirm(
-        `Deactivate "${subject.subjectName}"?\nIt will be left off hall tickets until activated again.`,
-      )
+      !await confirmDialog({ title: "Deactivate subject", variant: "warning", confirmText: "Deactivate", message: 
+        `Deactivate "${subject.subjectName}"?\nIt will be left off hall tickets until activated again.` })
     )
       return;
     try {
@@ -480,7 +479,7 @@ function StandardSubjectManagement() {
 
   const checkboxCls =
     "h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500";
-  const labelCls = "block mb-2 text-sm font-medium text-customblack";
+  const labelCls = LABEL_CLS;
 
   // ---------------- Display helpers ----------------
   const standardName = (id) => standards.find((s) => Number(s.id) === Number(id))?.name || "—";
@@ -613,22 +612,14 @@ function StandardSubjectManagement() {
       </div>
 
       {/* Tabs */}
-      <div className="flex justify-center gap-2 mb-6">
-        <Button
-          variant={activeTab === "standards" ? "primary" : "outline"}
-          startIcon={<Layers size={16} />}
-          onClick={() => setActiveTab("standards")}
-        >
-          Standards
-        </Button>
-        <Button
-          variant={activeTab === "subjects" ? "primary" : "outline"}
-          startIcon={<BookOpen size={16} />}
-          onClick={() => setActiveTab("subjects")}
-        >
-          Subjects
-        </Button>
-      </div>
+      <Tabs
+        value={activeTab}
+        onChange={setActiveTab}
+        items={[
+          { value: "standards", label: "Standards", icon: <Layers size={16} /> },
+          { value: "subjects", label: "Subjects", icon: <BookOpen size={16} /> },
+        ]}
+      />
 
       {/* ================= STANDARDS TAB ================= */}
       {activeTab === "standards" && (
@@ -644,7 +635,7 @@ function StandardSubjectManagement() {
                 <select
                   value={examYearFilter}
                   onChange={(e) => setExamYearFilter(e.target.value)}
-                  className="px-3 h-[38px] text-sm border border-gray-300 rounded-lg bg-white cursor-pointer"
+                  className={`${FILTER_FIELD} cursor-pointer`}
                 >
                   <option value="">All years</option>
                   {[...new Set([String(getCurrentExamYear()), ...examYears.map(String)])]
@@ -832,9 +823,9 @@ function StandardSubjectManagement() {
                 {stdError}
               </div>
             )}
-            <form onSubmit={handleStdSubmit} className="grid grid-cols-2 gap-4">
+            <form onSubmit={handleStdSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className={labelCls}>Name*</label>
+                <label className={labelCls}>Name<RequiredMark /></label>
                 <input
                   type="text"
                   value={stdForm.name}
@@ -845,15 +836,13 @@ function StandardSubjectManagement() {
                   readOnly={!!editingStandard}
                   disabled={!!editingStandard}
                   title={editingStandard ? "Cannot be changed after the standard is created" : undefined}
-                  className={`w-full p-2 border border-gray-300 rounded ${
-                    editingStandard ? "bg-gray-100 cursor-not-allowed" : ""
-                  }`}
+                  className={fieldCls()}
                   required
                   placeholder="e.g. 10th"
                 />
               </div>
               <div>
-                <label className={labelCls}>Normalize Name*</label>
+                <label className={labelCls}>Normalize Name<RequiredMark /></label>
                 <input
                   type="text"
                   value={stdForm.normalizeName}
@@ -864,41 +853,39 @@ function StandardSubjectManagement() {
                   readOnly={!!editingStandard}
                   disabled={!!editingStandard}
                   title={editingStandard ? "Cannot be changed after the standard is created" : undefined}
-                  className={`w-full p-2 border border-gray-300 rounded ${
-                    editingStandard ? "bg-gray-100 cursor-not-allowed" : ""
-                  }`}
+                  className={fieldCls()}
                   required
                   placeholder="e.g. 10th"
                 />
               </div>
               <div>
-                <label className={labelCls}>Previous Year*</label>
+                <label className={labelCls}>Previous Year<RequiredMark /></label>
                 <input
                   type="text"
                   value={stdForm.previousYear}
                   onChange={(e) =>
                     setStdForm({ ...stdForm, previousYear: e.target.value })
                   }
-                  className="w-full p-2 border border-gray-300 rounded"
+                  className={fieldCls()}
                   required
                   placeholder="e.g. 9th"
                 />
               </div>
               <div>
-                <label className={labelCls}>Total Fees*</label>
+                <label className={labelCls}>Total Fees<RequiredMark /></label>
                 <input
                   type="number"
                   value={stdForm.totalFees}
                   onChange={(e) =>
                     setStdForm({ ...stdForm, totalFees: e.target.value })
                   }
-                  className="w-full p-2 border border-gray-300 rounded"
+                  className={fieldCls()}
                   required
                   onWheel={(e) => e.target.blur()}
                 />
               </div>
               <div>
-                <label className={labelCls}>Branch Type*</label>
+                <label className={labelCls}>Branch Type<RequiredMark /></label>
                 <select
                   value={stdForm.branchType}
                   onChange={(e) =>
@@ -911,15 +898,13 @@ function StandardSubjectManagement() {
                       ? "Cannot be changed: students are registered in this standard"
                       : undefined
                   }
-                  className={`w-full p-2 border border-gray-300 rounded ${
-                    editingStandard?.totalStudentCount > 0 ? "bg-gray-100 cursor-not-allowed" : ""
-                  }`}
+                  className={fieldCls()}
                 >
                   <option value="MEDIUM">MEDIUM</option>
                   <option value="GROUP">GROUP</option>
                 </select>
               </div>
-              <div className="col-span-2">
+              <div className="sm:col-span-2">
                 <label className={labelCls}>
                   {stdForm.branchType === "GROUP" ? "Groups*" : "Mediums*"}
                 </label>
@@ -949,7 +934,7 @@ function StandardSubjectManagement() {
                   onChange={(e) =>
                     setStdForm({ ...stdForm, baseStandardId: e.target.value })
                   }
-                  className="w-full p-2 border border-gray-300 rounded"
+                  className={fieldCls()}
                 >
                   <option value="">None</option>
                   {standards
@@ -990,12 +975,12 @@ function StandardSubjectManagement() {
                   <span>Receipts use the GST bill</span>
                 </label>
               </div>
-              <div className="col-span-2">
+              <div className="sm:col-span-2">
                 <label className={labelCls}>Book Package</label>
                 <select
                   value={stdForm.packageType}
                   onChange={(e) => setStdForm({ ...stdForm, packageType: e.target.value })}
-                  className="w-full px-3 py-2 border rounded bg-white text-sm"
+                  className={fieldCls()}
                 >
                   <option value="NONE">No package</option>
                   <option value="COMMON">Common package (one for the whole standard)</option>
@@ -1008,7 +993,7 @@ function StandardSubjectManagement() {
                 </p>
               </div>
 
-              <div className="col-span-2">
+              <div className="sm:col-span-2">
                 <label className={labelCls}>Eligible For</label>
                 <div className="flex gap-4 flex-wrap">
                   {ELIGIBILITY_OPTIONS.map((opt) => (
@@ -1031,7 +1016,7 @@ function StandardSubjectManagement() {
                 </p>
               </div>
 
-              <div className="col-span-2 flex justify-end space-x-2 mt-4">
+              <div className="sm:col-span-2 flex justify-end space-x-2 mt-4">
                 <Button
                   variant="outline"
                   onClick={closeStdModal}
@@ -1066,9 +1051,9 @@ function StandardSubjectManagement() {
                 {subError}
               </div>
             )}
-            <form onSubmit={handleSubSubmit} className="grid grid-cols-2 gap-4">
+            <form onSubmit={handleSubSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className={labelCls}>Subject Code*</label>
+                <label className={labelCls}>Subject Code<RequiredMark /></label>
                 <input
                   type="number"
                   value={subForm.subjectCode}
@@ -1077,31 +1062,29 @@ function StandardSubjectManagement() {
                   // the code is the subject's key — fixed after creation
                   readOnly={!!editingSubject}
                   disabled={!!editingSubject}
-                  className={`w-full p-2 border border-gray-300 rounded ${
-                    editingSubject ? "bg-gray-100 cursor-not-allowed" : ""
-                  }`}
+                  className={fieldCls()}
                   required
                   onWheel={(e) => e.target.blur()}
                 />
               </div>
               <div>
-                <label className={labelCls}>Subject Name*</label>
+                <label className={labelCls}>Subject Name<RequiredMark /></label>
                 <input
                   type="text"
                   value={subForm.subjectName}
                   onChange={handleSubChange}
                   name="subjectName"
-                  className="w-full p-2 border border-gray-300 rounded"
+                  className={fieldCls()}
                   required
                 />
               </div>
               <div>
-                <label className={labelCls}>Standard*</label>
+                <label className={labelCls}>Standard<RequiredMark /></label>
                 <select
                   value={subForm.standardId}
                   onChange={handleSubChange}
                   name="standardId"
-                  className="w-full p-2 border border-gray-300 rounded"
+                  className={fieldCls()}
                   required
                 >
                   <option value="">Select Standard</option>
@@ -1112,9 +1095,9 @@ function StandardSubjectManagement() {
                   ))}
                 </select>
               </div>
-              <div className="col-span-2">
+              <div className="sm:col-span-2">
                 <CustomMultiSelect
-                  label="Med/Grp*"
+                  label={<>Med/Grp<RequiredMark /></>}
                   options={selectedStandardGroups().map((g) => ({ label: g, value: g }))}
                   value={(subForm.subjectGroups || []).map((g) => ({ label: g, value: g }))}
                   onChange={(selected) =>
@@ -1154,25 +1137,25 @@ function StandardSubjectManagement() {
                 </div>
               </div>
               <div>
-                <label className={labelCls}>Total Marks*</label>
+                <label className={labelCls}>Total Marks<RequiredMark /></label>
                 <input
                   type="number"
                   value={subForm.marks}
                   onChange={handleSubChange}
                   name="marks"
-                  className="w-full p-2 border border-gray-300 rounded"
+                  className={fieldCls()}
                   required
                   onWheel={(e) => e.target.blur()}
                 />
               </div>
               <div>
-                <label className={labelCls}>Language*</label>
+                <label className={labelCls}>Language<RequiredMark /></label>
                 <input
                   type="text"
                   value={subForm.language}
                   onChange={handleSubChange}
                   name="language"
-                  className="w-full p-2 border border-gray-300 rounded"
+                  className={fieldCls()}
                   required
                 />
               </div>
@@ -1183,7 +1166,7 @@ function StandardSubjectManagement() {
                   value={subForm.examDate}
                   onChange={handleSubChange}
                   name="examDate"
-                  className="w-full p-2 border border-gray-300 rounded"
+                  className={fieldCls()}
                 />
               </div>
               <div>
@@ -1193,7 +1176,7 @@ function StandardSubjectManagement() {
                     type="time"
                     value={subForm.examTimeFrom}
                     onChange={(e) => setSubForm({ ...subForm, examTimeFrom: e.target.value })}
-                    className="w-full p-2 border border-gray-300 rounded"
+                    className={fieldCls()}
                     aria-label="Exam start time"
                   />
                   <span className="text-gray-500 text-sm">to</span>
@@ -1201,13 +1184,13 @@ function StandardSubjectManagement() {
                     type="time"
                     value={subForm.examTimeTo}
                     onChange={(e) => setSubForm({ ...subForm, examTimeTo: e.target.value })}
-                    className="w-full p-2 border border-gray-300 rounded"
+                    className={fieldCls()}
                     aria-label="Exam end time"
                   />
                 </div>
               </div>
 
-              <div className="col-span-2">
+              <div className="sm:col-span-2">
                 <label className={labelCls}>Usage / Eligibility</label>
                 <div className="flex gap-6 flex-wrap">
                   <label className="flex items-center gap-2 text-sm">
@@ -1250,7 +1233,7 @@ function StandardSubjectManagement() {
                 </p>
               </div>
 
-              <div className="col-span-2 flex justify-end space-x-2 mt-4">
+              <div className="sm:col-span-2 flex justify-end space-x-2 mt-4">
                 <Button
                   variant="outline"
                   onClick={closeSubModal}

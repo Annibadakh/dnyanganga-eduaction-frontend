@@ -11,7 +11,6 @@ import {
   FaClipboardList,
   FaTable,
   FaMoneyBill,
-  FaBook,
   FaShippingFast,
   FaMoneyCheckAlt,
   FaBalanceScale,
@@ -34,7 +33,6 @@ import {
   registrationTableAccess,
   paymentTableAccess,
   challanViewAccess,
-  packageStickerAccess,
   packageStockAccess,
   marksAccess,
   questionBankManageAccess,
@@ -136,12 +134,6 @@ const Sidebar = ({ isSidebarOpen, clickSidebar, userRole }) => {
       label: "Challan",
       role: challanViewAccess,
       icon: <FaFileInvoice className="text-lg" />,
-    },
-    {
-      path: "package-stickers",
-      label: "Package Stickers",
-      role: packageStickerAccess,
-      icon: <FaBook className="text-lg" />,
     },
     {
       path: "package-stock",

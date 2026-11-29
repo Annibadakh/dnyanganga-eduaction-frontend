@@ -9,9 +9,13 @@ import { DashboardContext } from "../../Context/DashboardContext";
 import DataTable from "../Generic/DataTable";
 import Pagination from "../Generic/Pagination";
 import Button from "../Generic/Button";
+import { DateRangeFilter, FilterPanel, FilterSearch } from "../Generic/FilterControls";
 import FollowupModal from "../Generic/FollowupModal";
-import { Eye, Edit, Trash2, MessageSquarePlus, Search } from "lucide-react";
+import { Eye, Edit, Trash2, MessageSquarePlus } from "lucide-react";
 import { followupAccess } from "../../utils/roleArrays";
+import notify from "../../utils/notify";
+import confirmDialog from "../Generic/ConfirmDialog";
+import usePagedLoad, { useLatestRequest } from "../../utils/usePagedLoad";
 
 const VisitingTable = () => {
   const { user } = useAuth();
@@ -203,6 +207,7 @@ const VisitingTable = () => {
   }, [user.role, counsellor, counsellorBranch]);
 
   // Fetch visiting data with pagination
+  const nextRequest = useLatestRequest();
   const fetchVisitingData = () => {
     setLoading(true);
     const params = {
@@ -225,47 +230,32 @@ const VisitingTable = () => {
       dateTo: dateTo,
     };
 
+    const isLatest = nextRequest();
     api
       .get("/counsellor/getVisiting", { params })
       .then((response) => {
+        if (!isLatest()) return;
         setVisitingData(response.data.data);
         setTotalCount(response.data.totalCount);
         setTotalPages(response.data.totalPages);
         setLoading(false);
       })
       .catch((error) => {
+        if (!isLatest()) return;
         console.error("Error fetching data:", error);
         setError("Failed to load data");
         setLoading(false);
       });
   };
 
-  // Fetch visiting data when dependencies change
-  useEffect(() => {
-    fetchVisitingData();
-  }, [
-    user?.uuid,
-    currentPage,
-    itemsPerPage,
-    debouncedSearchQuery,
-    selectedCounsellor,
-    selectedBranch,
-    selectedStandard,
-    dateFrom,
-    dateTo,
-  ]);
+  // Load once per change (a filter change on a later page only goes back to page 1)
+  usePagedLoad(fetchVisitingData, {
+    page: currentPage,
+    setPage: setCurrentPage,
+    filters: [debouncedSearchQuery, selectedCounsellor, selectedBranch, selectedStandard, dateFrom, dateTo],
+    extra: [user?.uuid, itemsPerPage],
+  });
 
-  // Reset to first page when filters change
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [
-    debouncedSearchQuery,
-    selectedCounsellor,
-    selectedBranch,
-    selectedStandard,
-    dateFrom,
-    dateTo,
-  ]);
 
   const clearDateFilters = () => {
     setDateFrom("");
@@ -331,14 +321,13 @@ const VisitingTable = () => {
     } catch (error) {
       console.error("Error updating follow-up status:", error);
       setRowFollowUp(currentFollowUp);
-      alert(error.response?.data?.message || "Failed to update follow-up status.");
+      notify.error(error.response?.data?.message || "Failed to update follow-up status.");
     }
   };
 
   const handleDeleteVisit = async (visitId) => {
-    const confirmDelete = window.confirm(
-      "Are you sure you want to delete this visiting record?",
-    );
+    const confirmDelete = await confirmDialog({ title: "Delete visit", variant: "danger", confirmText: "Delete", message: 
+      "Are you sure you want to delete this visiting record?" });
 
     if (!confirmDelete) return;
 
@@ -351,10 +340,10 @@ const VisitingTable = () => {
       // Optional: refresh table data
       fetchVisitingData();
 
-      alert("Visiting record deleted successfully.");
+      notify.success("Visiting record deleted successfully.");
     } catch (error) {
       console.error("Error deleting visiting record:", error);
-      alert(error.response?.data?.message || "Failed to delete visiting record.");
+      notify.error(error.response?.data?.message || "Failed to delete visiting record.");
     }
   };
   const handleExportExcel = async () => {
@@ -392,8 +381,11 @@ const VisitingTable = () => {
       link.remove();
     } catch (error) {
       console.error("Excel export failed", error);
+      notify.error("Could not export Excel. Please try again.");
     }
   };
+
+  const isStaff = ["admin", "followUp", "sub-admin"].includes(user.role);
 
   return (
     <div className="p-2 container mx-auto">
@@ -402,122 +394,59 @@ const VisitingTable = () => {
       </h1>
 
       {/* Filters Card */}
-      <div className="bg-white p-4 md:p-5 rounded-xl border border-gray-200 shadow-sm mb-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-start">
-          {/* Search Input */}
-          <div className="w-full">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Search
-            </label>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-              <input
-                type="text"
-                placeholder="Search by name..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 h-[42px] text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-[#094D9E] focus:border-[#094D9E] outline-none transition bg-white"
-              />
-            </div>
-          </div>
-
-          {/* Standard */}
-          <div className="w-full">
-            <CustomMultiSelect
-              label="Standard"
-              options={[
-                { label: "9th+10th", value: "9th+10th" },
-                { label: "10th", value: "10th" },
-                { label: "11th+12th", value: "11th+12th" },
-                { label: "12th", value: "12th" },
-              ]}
-              value={selectedStandard}
-              onChange={setSelectedStandard}
-              isRequired={false}
-              placeholder="Select Standards"
-            />
-          </div>
-
-          {/* Counsellor (Admin / FollowUp / Sub-Admin) */}
-          {(user.role === "admin" ||
-            user.role === "followUp" ||
-            user.role === "sub-admin") && (
-            <div className="w-full">
-              <CustomMultiSelect
-                label="Counsellor"
-                options={users}
-                value={selectedCounsellor}
-                onChange={setSelectedCounsellor}
-                isRequired={false}
-                placeholder="Select Counsellors"
-              />
-            </div>
-          )}
-
-          {/* Branch (Admin / FollowUp / Sub-Admin) */}
-          {(user.role === "admin" ||
-            user.role === "followUp" ||
-            user.role === "sub-admin") && (
-            <div className="w-full">
-              <CustomMultiSelect
-                label="Branch"
-                options={branch}
-                value={selectedBranch}
-                onChange={setSelectedBranch}
-                isRequired={false}
-                placeholder="Select Branch"
-              />
-            </div>
-          )}
-
-          {/* From Date */}
-          <div className="w-full">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              From Date
-            </label>
-            <input
-              type="date"
-              value={dateFrom}
-              onChange={(e) => setDateFrom(e.target.value)}
-              className="w-full px-3 h-[42px] text-sm border border-gray-300 rounded-lg bg-white focus:ring-1 focus:ring-[#094D9E] focus:border-[#094D9E] outline-none transition text-gray-700"
-            />
-          </div>
-
-          {/* To Date */}
-          <div className="w-full">
-            <div className="flex justify-between items-center mb-1">
-              <label className="block text-sm font-medium text-gray-700">
-                To Date
-              </label>
-              {(dateFrom || dateTo) && (
-                <button
-                  onClick={clearDateFilters}
-                  className="text-xs text-red-600 hover:text-red-800 font-medium hover:underline transition"
-                >
-                  Clear Dates
-                </button>
-              )}
-            </div>
-            <input
-              type="date"
-              value={dateTo}
-              onChange={(e) => setDateTo(e.target.value)}
-              className="w-full px-3 h-[42px] text-sm border border-gray-300 rounded-lg bg-white focus:ring-1 focus:ring-[#094D9E] focus:border-[#094D9E] outline-none transition text-gray-700"
-            />
-          </div>
-        </div>
-
-        {/* Export Excel Action Bar */}
-        <div className="mt-4 pt-4 border-t border-gray-100 flex justify-end">
-          <Button
-            variant="success"
-            onClick={handleExportExcel}
-            className="w-full sm:w-auto"
-          >
+      <FilterPanel
+        actions={
+          <Button variant="success" onClick={handleExportExcel} className="w-full sm:w-auto">
             Export Excel
           </Button>
-        </div>
-      </div>
+        }
+      >
+        <FilterSearch value={searchQuery} onChange={setSearchQuery} placeholder="Search by name..." />
+
+        <CustomMultiSelect
+          label="Standard"
+          options={[
+            { label: "9th+10th", value: "9th+10th" },
+            { label: "10th", value: "10th" },
+            { label: "11th+12th", value: "11th+12th" },
+            { label: "12th", value: "12th" },
+          ]}
+          value={selectedStandard}
+          onChange={setSelectedStandard}
+          isRequired={false}
+          placeholder="Select Standards"
+        />
+
+        {isStaff && (
+          <CustomMultiSelect
+            label="Counsellor"
+            options={users}
+            value={selectedCounsellor}
+            onChange={setSelectedCounsellor}
+            isRequired={false}
+            placeholder="Select Counsellors"
+          />
+        )}
+
+        {isStaff && (
+          <CustomMultiSelect
+            label="Branch"
+            options={branch}
+            value={selectedBranch}
+            onChange={setSelectedBranch}
+            isRequired={false}
+            placeholder="Select Branch"
+          />
+        )}
+
+        <DateRangeFilter
+          from={dateFrom}
+          to={dateTo}
+          onFromChange={setDateFrom}
+          onToChange={setDateTo}
+          onClear={clearDateFilters}
+        />
+      </FilterPanel>
 
       <DataTable
         columns={columns}

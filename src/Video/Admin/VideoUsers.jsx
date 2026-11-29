@@ -5,6 +5,8 @@ import { useToast } from "../../useToast";
 import videoApi, { apiMessage } from "../videoApi";
 import VideoUserForm from "./VideoUserForm";
 import { useVideoStandards } from "./useVideoStandards";
+import { LABEL_CLS } from "../../Dashboard/Generic/FormControls";
+import { FILTER_FIELD } from "../../Dashboard/Generic/FilterControls";
 
 // Admin → Video Users: who can log in to the video platform and which standards they see.
 const VideoUsers = () => {
@@ -150,21 +152,21 @@ const VideoUsers = () => {
       <div className="mt-6 md:p-6 p-2 bg-white shadow-custom">
         <div className="flex flex-col md:flex-row md:items-end gap-4 mb-2">
           <div className="w-full md:w-80">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Search</label>
+            <label className={LABEL_CLS}>Search</label>
             <input
               type="text"
               placeholder="Search by name, email, school..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="border rounded-lg px-3 h-[42px] w-full text-sm"
+              className={FILTER_FIELD}
             />
           </div>
           <div className="w-full md:w-48">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+            <label className={LABEL_CLS}>Status</label>
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value)}
-              className="w-full px-3 h-[42px] text-sm border border-gray-300 rounded-lg bg-white cursor-pointer"
+              className={`${FILTER_FIELD} cursor-pointer`}
             >
               <option value="">All Status</option>
               <option value="active">Active</option>

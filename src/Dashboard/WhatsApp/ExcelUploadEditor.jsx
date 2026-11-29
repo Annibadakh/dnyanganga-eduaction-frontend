@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { phoneProblems } from "./phone";
+import { LABEL_CLS } from "../Generic/FormControls";
 
 const PAGE_SIZE = 50;
 const PHONE_COLUMN_GUESS = /phone|mobile|contact|whats\s*app|number|no\.?$/i;
@@ -188,7 +189,7 @@ const ExcelUploadEditor = ({ initial, onDataReady, onCancel }) => {
           {/* ── Phone column + summary ── */}
           <div className="grid md:grid-cols-[minmax(0,320px)_1fr] gap-4 mb-4 items-end">
             <div>
-              <label className="block text-sm font-medium text-black mb-1">
+              <label className={LABEL_CLS}>
                 <Phone size={14} className="inline mr-1" />
                 Phone Number Column *
               </label>

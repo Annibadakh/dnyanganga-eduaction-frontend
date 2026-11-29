@@ -12,6 +12,7 @@ import {
 import ImagePreview from "../Generic/ImagePreview";
 import renderMathText from "../Generic/RenderMathText";
 import QuizPdfDownload from "../Generic/QuizPdfDownload";
+import notify from "../../utils/notify";
 
 const QUESTIONS_PER_PAGE = 5;
 
@@ -33,7 +34,7 @@ const StudentQuizResult = () => {
       setTotalQuestions(res.data.totalQuestions);
     } catch (err) {
       navigate("/student/home"); // there is no /student/history route
-      alert(err.response?.data?.message || "Error");
+      notify.error(err.response?.data?.message || "Error");
     }
   };
 

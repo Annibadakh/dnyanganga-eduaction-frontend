@@ -6,6 +6,8 @@ import api from "../../Api";
 import { useAuth } from "../../Context/AuthContext";
 import { useToast } from "../../useToast";
 import Button from "../Generic/Button";
+import { FormField, Input, fieldCls } from "../Generic/FormControls";
+import { selectPortalProps, selectStyles } from "../Generic/selectStyles";
 import FileUpload from "../FileUpload/FileUpload";
 import { FileUploadHook } from "../FileUpload/FileUploadHook";
 import QrScanner from "./QrScanner";
@@ -15,8 +17,7 @@ import { apiMessage, codeOfScan, formatCode, loadPackageStandards, normalizeCode
 //   1. challan details (receiver, date, manual no, remarks, pamphlets, sender receipt)
 //   2. scan the package stickers (camera) or type the code (fallback)
 // Head office (admin / logistics) scans new stickers; a sub-admin scans packages from own stock.
-const inputClass =
-  "w-full p-2 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500";
+const inputClass = fieldCls();
 
 const ChallanForm = () => {
   const { id } = useParams(); // edit when set
@@ -212,8 +213,7 @@ const ChallanForm = () => {
 
       {step === 1 && (
         <div className="bg-white shadow-lg rounded-lg md:p-6 p-3 mb-6 border max-w-2xl mx-auto space-y-4">
-          <div>
-            <label className="block mb-2 font-medium text-gray-700">Send To</label>
+          <FormField label="Send To" required>
             <Select
               options={receiverOptions}
               value={receiverOptions.find((o) => o.value === details.toUserId) || null}
@@ -221,54 +221,43 @@ const ChallanForm = () => {
               placeholder={isHeadOffice ? "Search counsellor / sub-admin" : "Search your counsellor"}
               isSearchable
               noOptionsMessage={() => "No one found"}
+              styles={selectStyles()}
+              {...selectPortalProps}
             />
-          </div>
-          <div>
-            <label className="block mb-2 font-medium text-gray-700">Challan Date</label>
-            <input type="date" value={details.challanDate} onChange={(e) => setField("challanDate", e.target.value)} className={inputClass} />
-          </div>
-          <div>
-            <label className="block mb-2 font-medium text-gray-700">
-              Manual Challan No. <span className="text-gray-400 font-normal text-sm">(optional)</span>
-            </label>
-            <input
-              type="text"
-              maxLength={50}
-              placeholder="Physical / manual challan number"
-              value={details.manualChallanNo}
-              onChange={(e) => setField("manualChallanNo", e.target.value)}
-              className={inputClass}
-            />
-          </div>
-          <div>
-            <label className="block mb-2 font-medium text-gray-700">
-              Remarks <span className="text-gray-400 font-normal text-sm">(optional)</span>
-            </label>
-            <input
-              type="text"
-              maxLength={255}
-              placeholder="e.g. sent by courier / by hand"
-              value={details.remarks}
-              onChange={(e) => setField("remarks", e.target.value)}
-              className={inputClass}
-            />
-          </div>
-          <div>
-            <label className="block mb-2 font-medium text-gray-700">
-              Pamphlets <span className="text-gray-400 font-normal text-sm">(optional)</span>
-            </label>
-            <input
-              type="number"
-              min={0}
-              placeholder="0"
-              value={details.pamphletCount}
-              onChange={(e) => setField("pamphletCount", e.target.value)}
-              className={inputClass}
-            />
-            {!isHeadOffice && myPamphlets !== null && (
-              <p className="text-xs text-gray-500 mt-1">In your stock: {myPamphlets + originalPamphlets}</p>
-            )}
-          </div>
+          </FormField>
+          <Input
+            label="Challan Date"
+            required
+            type="date"
+            value={details.challanDate}
+            onChange={(e) => setField("challanDate", e.target.value)}
+          />
+          <Input
+            label="Manual Challan No."
+            optional
+            maxLength={50}
+            placeholder="Physical / manual challan number"
+            value={details.manualChallanNo}
+            onChange={(e) => setField("manualChallanNo", e.target.value)}
+          />
+          <Input
+            label="Remarks"
+            optional
+            maxLength={255}
+            placeholder="e.g. sent by courier / by hand"
+            value={details.remarks}
+            onChange={(e) => setField("remarks", e.target.value)}
+          />
+          <Input
+            label="Pamphlets"
+            optional
+            type="number"
+            min={0}
+            placeholder="0"
+            value={details.pamphletCount}
+            onChange={(e) => setField("pamphletCount", e.target.value)}
+            hint={!isHeadOffice && myPamphlets !== null ? `In your stock: ${myPamphlets + originalPamphlets}` : undefined}
+          />
           <FileUpload
             title="Sender Receipt (optional)"
             imageUrl={senderReceipt.imageUrl}

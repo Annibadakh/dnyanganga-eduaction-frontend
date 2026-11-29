@@ -21,8 +21,8 @@ import {
 } from "lucide-react";
 import { DashboardContext } from "../../Context/DashboardContext";
 import CustomMultiSelect from "../Generic/CustomMultiSelect";
-import DateField from "../Generic/DateField";
-import SelectField from "../Generic/SelectField";
+import Button from "../Generic/Button";
+import { DateRangeFilter, FilterPanel, FilterSelect } from "../Generic/FilterControls";
 
 const StatCard = ({ title, value, subtitle, icon: Icon, color = "blue" }) => {
   const colorClasses = {
@@ -209,6 +209,8 @@ const StudentStatistics = () => {
     }
   };
 
+  const isStaff = ["admin", "followUp", "sub-admin"].includes(user.role);
+
   return (
     <div className="container mx-auto">
       <h1 className="text-3xl text-center font-bold text-primary mb-6">
@@ -216,115 +218,80 @@ const StudentStatistics = () => {
       </h1>
 
       {/* Filters Section */}
-      <div className="bg-white p-4 rounded-lg shadow-md mb-6">
-        <h2 className="text-xl font-semibold mb-4 text-gray-700">Filters</h2>
-
-        {/* Date Range Filters */}
-        <div className="flex flex-col md:flex-row justify-start gap-4 mb-4">
-          <div className="flex flex-col md:flex-row gap-4 items-end">
-            <DateField
-              id="dateFrom"
-              label="From Date"
-              value={dateFrom}
-              onChange={setDateFrom}
-              max={dateTo || undefined}
-            />
-
-            <DateField
-              id="dateTo"
-              label="To Date"
-              value={dateTo}
-              onChange={setDateTo}
-              min={dateFrom || undefined}
-            />
-          </div>
-        </div>
-
-        {/* Other Filters */}
-        <div className="flex flex-col md:flex-row gap-4 mb-4 flex-wrap">
-          {(user.role === "admin" ||
-            user.role === "followUp" ||
-            user.role === "sub-admin") && (
-            <>
-              <CustomMultiSelect
-                label="Counsellor"
-                options={users}
-                value={selectedCounsellor}
-                onChange={setSelectedCounsellor}
-                isRequired={false}
-                placeholder="Select Counsellors"
-              />
-
-              <CustomMultiSelect
-                label="Branch"
-                options={branch}
-                value={selectedBranch}
-                onChange={setSelectedBranch}
-                isRequired={false}
-                placeholder="Select Branch"
-              />
-            </>
-          )}
-          <CustomMultiSelect
-            label="Exam Centre"
-            options={examCentres}
-            value={selectedExamCentre}
-            onChange={setSelectedExamCentre}
-            isRequired={false}
-            placeholder="Select Exam Centre"
-          />
-
-          <CustomMultiSelect
-            label="Standard"
-            value={selectedStandard}
-            onChange={setSelectedStandard}
-            placeholder="Select Standards"
-            options={[
-              { label: "9th+10th", value: "9th+10th" },
-              { label: "10th", value: "10th" },
-              { label: "11th+12th", value: "11th+12th" },
-              { label: "12th", value: "12th" },
-            ]}
-            className="w-full md:w-1/4"
-          />
-
-          <CustomMultiSelect
-            label="Exam Year"
-            value={selectedExamYear}
-            onChange={setSelectedExamYear}
-            placeholder="Select Exam Years"
-            options={getExamYearOptions().map((year) => ({
-              label: year,
-              value: year,
-            }))}
-            className="w-full md:w-1/4"
-          />
-
-          <SelectField
-            id="status"
-            label="Status"
-            value={selectedStatus}
-            onChange={setSelectedStatus}
-            placeholder="All Status"
-            options={[
-              { label: "Active", value: "active" },
-              { label: "Inactive", value: "inactive" },
-            ]}
-            className="w-full md:w-1/4"
-          />
-        </div>
-
-        {hasActiveFilters && (
-          <div className="flex justify-end">
-            <button
-              onClick={clearAllFilters}
-              className="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors"
-            >
+      <FilterPanel
+        actions={
+          hasActiveFilters && (
+            <Button variant="outline" onClick={clearAllFilters} className="w-full sm:w-auto">
               Clear All Filters
-            </button>
-          </div>
+            </Button>
+          )
+        }
+      >
+        <DateRangeFilter from={dateFrom} to={dateTo} onFromChange={setDateFrom} onToChange={setDateTo} />
+
+        {isStaff && (
+          <CustomMultiSelect
+            label="Counsellor"
+            options={users}
+            value={selectedCounsellor}
+            onChange={setSelectedCounsellor}
+            isRequired={false}
+            placeholder="Select Counsellors"
+          />
         )}
-      </div>
+
+        {isStaff && (
+          <CustomMultiSelect
+            label="Branch"
+            options={branch}
+            value={selectedBranch}
+            onChange={setSelectedBranch}
+            isRequired={false}
+            placeholder="Select Branch"
+          />
+        )}
+
+        <CustomMultiSelect
+          label="Exam Centre"
+          options={examCentres}
+          value={selectedExamCentre}
+          onChange={setSelectedExamCentre}
+          isRequired={false}
+          placeholder="Select Exam Centre"
+        />
+
+        <CustomMultiSelect
+          label="Standard"
+          value={selectedStandard}
+          onChange={setSelectedStandard}
+          placeholder="Select Standards"
+          options={[
+            { label: "9th+10th", value: "9th+10th" },
+            { label: "10th", value: "10th" },
+            { label: "11th+12th", value: "11th+12th" },
+            { label: "12th", value: "12th" },
+          ]}
+        />
+
+        <CustomMultiSelect
+          label="Exam Year"
+          value={selectedExamYear}
+          onChange={setSelectedExamYear}
+          placeholder="Select Exam Years"
+          options={getExamYearOptions().map((year) => ({ label: year, value: year }))}
+        />
+
+        <FilterSelect
+          label="Status"
+          value={selectedStatus}
+          onChange={setSelectedStatus}
+          placeholder="All Status"
+          options={[
+            { label: "Active", value: "active" },
+            { label: "Inactive", value: "inactive" },
+          ]}
+        />
+      </FilterPanel>
 
       {/* Statistics Cards */}
       {loading ? (

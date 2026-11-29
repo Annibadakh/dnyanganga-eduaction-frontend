@@ -3,12 +3,10 @@ import api from "../../Api";
 import { FileUploadHook } from "../FileUpload/FileUploadHook";
 import FileUpload from "../FileUpload/FileUpload";
 import { useToast } from "../../useToast";
+import { FieldError } from "../Generic/useFormErrors";
 import { PAYMENT_MODES, validatePayment } from "./paymentValidation";
 import PackageScanField from "../Packages/PackageScanField";
-
-// Inline field error (same as the registration form)
-const FieldError = ({ msg }) =>
-  msg ? <p className="text-red-500 text-xs sm:text-sm mt-1">{msg}</p> : null;
+import { LABEL_CLS, RequiredMark } from "../Generic/FormControls";
 
 const formatAmount = (v) => Number(v || 0).toLocaleString("en-IN");
 
@@ -140,13 +138,14 @@ const PaymentForm = ({ paymentData, setShowPayment }) => {
                 ["Total Amount", formatAmount(student.totalAmount)],
                 ["Amount Paid", formatAmount(student.amountPaid)],
               ].map(([label, value]) => (
-                <div key={label} className="w-full flex flex-row items-center gap-1">
-                  <label className="min-w-[130px] md:text-[17px] text-md mr-2 text-gray-600">{label}:</label>
+                <div key={label} className="w-full">
+                  <label className={LABEL_CLS}>{label}</label>
                   <input type="text" value={value ?? "-"} className={readOnlyCls} disabled readOnly />
                 </div>
               ))}
 
               <div className="w-full" {...errAttr("amountPaid")}>
+                <label className={LABEL_CLS}>Amount Paid<RequiredMark /></label>
                 <input
                   type="number"
                   inputMode="numeric"
@@ -162,8 +161,8 @@ const PaymentForm = ({ paymentData, setShowPayment }) => {
                 <FieldError msg={errors.amountPaid} />
               </div>
 
-              <div className="w-full flex flex-row items-center gap-1">
-                <label className="min-w-[130px] md:text-[17px] text-md mr-2 text-gray-600">New Remaining:</label>
+              <div className="w-full">
+                <label className={LABEL_CLS}>New Remaining</label>
                 <input type="text" value={formatAmount(newRemaining)} className={readOnlyCls} disabled readOnly />
               </div>
 
@@ -180,6 +179,7 @@ const PaymentForm = ({ paymentData, setShowPayment }) => {
               */}
 
               <div className="w-full" {...errAttr("modeOfPayment")}>
+                <label className={LABEL_CLS}>Payment Mode<RequiredMark /></label>
                 <select
                   name="modeOfPayment"
                   value={formData.modeOfPayment}
@@ -197,8 +197,8 @@ const PaymentForm = ({ paymentData, setShowPayment }) => {
               </div>
 
               <div className="w-full" {...errAttr("dueDate")}>
-                <div className="w-full flex flex-row items-center gap-1">
-                  <label className="min-w-fit md:text-[17px] text-md mr-2 text-black">Due Date:</label>
+                <div className="w-full">
+                  <label className={LABEL_CLS}>Due Date<RequiredMark /></label>
                   <input
                     type="date"
                     name="dueDate"

@@ -51,7 +51,7 @@ const PdfViewerModal = ({
           <div className="space-y-3">
             <button
               onClick={handleDownload}
-              className="w-full p-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 flex items-center justify-center gap-2"
+              className="w-full p-3 bg-primary text-white rounded-lg hover:bg-blue-700 flex items-center justify-center gap-2"
             >
               Download PDF
             </button>
@@ -121,7 +121,7 @@ const PdfViewerModal = ({
               <div className="flex gap-2">
                 <button
                   onClick={handleDownload}
-                  className="px-4 py-2 bg-blue-500 text-white rounded"
+                  className="px-4 py-2 bg-primary hover:bg-blue-700 text-white rounded"
                 >
                   Download
                 </button>

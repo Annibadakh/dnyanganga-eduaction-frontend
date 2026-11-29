@@ -5,8 +5,12 @@ import { DashboardContext } from "../../Context/DashboardContext";
 import { useToast } from "../../useToast";
 import Button from "../Generic/Button";
 import CustomMultiSelect from "../Generic/CustomMultiSelect";
+import { DateRangeFilter, FilterPanel, FilterSelect } from "../Generic/FilterControls";
 import DataTable from "../Generic/DataTable";
 import Pagination from "../Generic/Pagination";
+import confirmDialog from "../Generic/ConfirmDialog";
+import Tabs from "../Generic/Tabs";
+import usePagedLoad, { useLatestRequest } from "../../utils/usePagedLoad";
 
 // Admin review of visiting → registration conversions.
 // Pending rows are system-suggested matches (visit vs. a later registration);
@@ -49,7 +53,9 @@ const VisitingConversions = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
 
+  const nextRequest = useLatestRequest();
   const fetchRows = () => {
+    const isLatest = nextRequest();
     setLoading(true);
     api
       .get("/admin/visiting-conversions", {
@@ -64,6 +70,7 @@ const VisitingConversions = () => {
         },
       })
       .then((res) => {
+        if (!isLatest()) return; // an older request answered late
         setRows(
           (res.data.data || []).map((r) => ({
             ...r,
@@ -74,27 +81,27 @@ const VisitingConversions = () => {
         setTotalCount(res.data.totalCount || 0);
       })
       .catch((err) => {
+        if (!isLatest()) return;
         console.error(err);
         errorToast(err.response?.data?.message || "Failed to load conversions");
       })
-      .finally(() => setLoading(false));
+      .finally(() => isLatest() && setLoading(false));
   };
 
-  useEffect(() => {
-    fetchRows();
-  }, [tab, currentPage, itemsPerPage, dateFrom, dateTo, selectedCounsellor, strength]); // eslint-disable-line
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [tab, dateFrom, dateTo, selectedCounsellor, strength]);
+  // Load once per change (a filter change on a later page only goes back to page 1)
+  usePagedLoad(() => fetchRows(), {
+    page: currentPage,
+    setPage: setCurrentPage,
+    filters: [tab, dateFrom, dateTo, selectedCounsellor, strength],
+    extra: [itemsPerPage],
+  });
 
   const review = async (row, action) => {
     const label = action === "approve" ? "converted" : "NOT converted";
-    const ok = window.confirm(
+    const ok = await confirmDialog({ title: "Confirm review", message: 
       `Mark visit of ${row.visit.studentName} as ${label}` +
         (action === "approve" ? ` (registration ${row.student.studentId})?` : "?") +
-        "\nThis decision cannot be changed later.",
-    );
+        "\nThis decision cannot be changed later." });
     if (!ok) return;
 
     setActionKey(`${row.visit.id}-${action}`);
@@ -218,96 +225,50 @@ const VisitingConversions = () => {
         },
   ];
 
-  const inputCls =
-    "w-full px-3 h-[42px] text-sm border border-gray-300 rounded-lg bg-white focus:ring-1 focus:ring-[#094D9E] focus:border-[#094D9E] outline-none transition text-gray-700";
-
   return (
     <div className="p-2 container mx-auto">
       <h1 className="text-3xl text-center font-bold text-primary mb-6">Visiting Conversions</h1>
 
       {/* Tabs */}
-      <div className="flex justify-center mb-4">
-        <div className="inline-flex rounded-xl border border-gray-200 bg-white p-1 shadow-sm">
-          {TABS.map((t) => (
-            <button
-              key={t.value}
-              type="button"
-              onClick={() => setTab(t.value)}
-              className={`px-4 py-1.5 text-sm font-semibold rounded-lg transition-colors ${
-                tab === t.value ? "bg-primary text-white" : "text-gray-600 hover:bg-gray-100"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <Tabs value={tab} onChange={setTab} items={TABS} />
 
       {/* Filters */}
-      <div className="bg-white p-4 md:p-5 rounded-xl border border-gray-200 shadow-sm mb-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
-          <div className="w-full">
-            <CustomMultiSelect
-              label="Visit Counsellor"
-              options={counsellor || []}
-              value={selectedCounsellor}
-              onChange={(v) => setSelectedCounsellor(v || [])}
-              isRequired={false}
-              placeholder="Select Counsellors"
-            />
-          </div>
-          <div className="w-full">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Visit From</label>
-            <input
-              type="date"
-              value={dateFrom}
-              max={dateTo || undefined}
-              onChange={(e) => setDateFrom(e.target.value)}
-              className={inputCls}
-            />
-          </div>
-          <div className="w-full">
-            <div className="flex justify-between items-center mb-1">
-              <label className="block text-sm font-medium text-gray-700">Visit To</label>
-              {(dateFrom || dateTo) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDateFrom("");
-                    setDateTo("");
-                  }}
-                  className="text-xs text-red-600 hover:text-red-800 font-medium hover:underline"
-                >
-                  Clear Dates
-                </button>
-              )}
-            </div>
-            <input
-              type="date"
-              value={dateTo}
-              min={dateFrom || undefined}
-              onChange={(e) => setDateTo(e.target.value)}
-              className={inputCls}
-            />
-          </div>
-          {tab === "pending" && (
-            <div className="w-full">
-              <label className="block text-sm font-medium text-gray-700 mb-1">Match Strength</label>
-              <select value={strength} onChange={(e) => setStrength(e.target.value)} className={`${inputCls} cursor-pointer`}>
-                <option value="">All</option>
-                <option value="STRONG">Strong (number match)</option>
-                <option value="WEAK">Weak (name only)</option>
-              </select>
-            </div>
-          )}
-        </div>
+      <FilterPanel>
+        <CustomMultiSelect
+          label="Visit Counsellor"
+          options={counsellor || []}
+          value={selectedCounsellor}
+          onChange={(v) => setSelectedCounsellor(v || [])}
+          isRequired={false}
+          placeholder="Select Counsellors"
+        />
+        <DateRangeFilter
+          fromLabel="Visit From"
+          toLabel="Visit To"
+          from={dateFrom}
+          to={dateTo}
+          onFromChange={setDateFrom}
+          onToChange={setDateTo}
+        />
         {tab === "pending" && (
-          <p className="text-xs text-gray-500 mt-3">
+          <FilterSelect
+            label="Match Strength"
+            value={strength}
+            onChange={setStrength}
+            placeholder="All"
+            options={[
+              { value: "STRONG", label: "Strong (number match)" },
+              { value: "WEAK", label: "Weak (name only)" },
+            ]}
+          />
+        )}
+        {tab === "pending" && (
+          <p className="text-xs text-gray-500 col-span-full">
             Suggested when a registration made on/after the visit matches its student number, parent
             number (cross-checked) or name. Approve = converted, Reject = not converted.
           </p>
         )}
-      </div>
+      </FilterPanel>
 
       <DataTable
         columns={columns}
