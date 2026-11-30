@@ -209,6 +209,7 @@ const QuizList = () => {
             value={demoStandard}
             onChange={setDemoStandard}
             placeholder="Select Standard"
+            className="sm:w-auto min-w-52"
           />
           <Button
             variant="primary"

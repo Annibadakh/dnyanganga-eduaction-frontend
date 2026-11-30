@@ -29,8 +29,8 @@ export const counsellorLikeRoles = [counsellor, subAdmin];
 // Follow-up system (log entries against students or visitings)
 export const followupAccess = [admin, subAdmin, counsellor, followUp];
 
-// Roles that land on the generic Home page (CA goes to its own single section)
-export const homeAccess = [admin, subAdmin, counsellor, teacher, logistics, followUp, student];
+// Roles with a Home page (after login CA still lands on GST Students)
+export const homeAccess = allRoles;
 
 // --- access combos ---
 export const adminControlsAccess = [admin];

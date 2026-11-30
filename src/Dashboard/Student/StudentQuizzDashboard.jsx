@@ -11,6 +11,7 @@ import {
   Award,
 } from "lucide-react";
 import QuizAnalyticsCharts from "../Generic/QuizAnalyticsCharts";
+import HomeSummary from "../Home/HomeSummary";
 
 const Card = ({ title, value, icon: Icon, color }) => (
   <div
@@ -77,6 +78,10 @@ const StudentQuizzDashboard = () => {
       <h1 className="text-2xl text-center font-bold text-primary mb-4">
         Dashboard
       </h1>
+
+      <div className="mb-6">
+        <HomeSummary />
+      </div>
 
       {/* Quiz / Practice switch */}
       <div className="flex justify-center mb-5">

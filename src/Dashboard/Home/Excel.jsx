@@ -329,7 +329,7 @@ const Excel = () => {
         </div>
       )}
 
-      <FilterPanel>
+      <FilterPanel columns={2}>
         <CustomMultiSelect
           label="Standard"
           options={[

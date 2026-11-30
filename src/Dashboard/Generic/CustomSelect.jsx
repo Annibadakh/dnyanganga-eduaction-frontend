@@ -41,7 +41,7 @@ const CustomSelect = ({
         placeholder={placeholder}
         styles={selectStyles(error)}
         {...selectPortalProps}
-        className="text-sm min-w-52"
+        className="text-sm w-full min-w-0"
       />
     </div>
   );

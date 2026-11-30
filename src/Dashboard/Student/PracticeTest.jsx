@@ -5,6 +5,7 @@ import api from "../../Api";
 import Button from "../Generic/Button";
 import CustomMultiSelect from "../Generic/CustomMultiSelect";
 import DataTable from "../Generic/DataTable";
+import Pagination from "../Generic/Pagination";
 import { useToast } from "../../useToast";
 
 // Student self-practice setup. Every choice is optional:
@@ -20,6 +21,8 @@ const PracticeTest = () => {
   const [settings, setSettings] = useState({ totalQuestions: 60, duration: 60, marksPerQue: 1 });
   const [openPractice, setOpenPractice] = useState(null);
   const [history, setHistory] = useState([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   const [selectedSubjects, setSelectedSubjects] = useState([]);
   const [manualChapters, setManualChapters] = useState(false);
@@ -80,8 +83,9 @@ const PracticeTest = () => {
     manual: `Manual: ${manualTotal} / ${settings.totalQuestions} questions selected`,
   }[mode];
 
+  const pageStart = (currentPage - 1) * itemsPerPage;
   const historyColumns = [
-    { header: "Sr. No.", render: (_, i) => i + 1 },
+    { header: "Sr. No.", render: (_, i) => pageStart + i + 1 },
     {
       header: "Date",
       render: (row) =>
@@ -244,10 +248,21 @@ const PracticeTest = () => {
       <h2 className="text-xl font-semibold text-secondary mb-3">Practice History</h2>
       <DataTable
         columns={historyColumns}
-        data={history}
+        data={history.slice(pageStart, pageStart + itemsPerPage)}
         loading={false}
         rowKey="studentQuizId"
         emptyMessage="No practice tests yet."
+      />
+      <Pagination
+        currentPage={currentPage}
+        totalPages={Math.ceil(history.length / itemsPerPage)}
+        totalItems={history.length}
+        itemsPerPage={itemsPerPage}
+        onPageChange={setCurrentPage}
+        onItemsPerPageChange={(n) => {
+          setItemsPerPage(n);
+          setCurrentPage(1);
+        }}
       />
     </div>
   );

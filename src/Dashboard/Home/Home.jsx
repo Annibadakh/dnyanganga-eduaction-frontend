@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import api from "../../Api";
 import { useAuth } from "../../Context/AuthContext";
 import Excel from "./Excel";
+import HomeSummary from "./HomeSummary";
 import StudentStatistics from "./StudentStatistics";
 
 export default function Home() {
@@ -37,12 +38,13 @@ export default function Home() {
   };
 
   useEffect(() => {
+    if (user.role !== "admin") return; // only admin sees the switches
     setHallLoading(true);
     setResultLoading(true);
     getFlag();
     setHallLoading(false);
     setResultLoading(false);
-  }, []);
+  }, [user.role]);
 
   const toggleFlag = async (flagName, currentValue) => {
     if (flagName === "RESULT") setResultLoading(true);
@@ -73,6 +75,8 @@ export default function Home() {
           </h1>
           
         </div> */}
+
+        <HomeSummary />
 
         {/* Admin Controls & Excel Export */}
         {user.role === "admin" && (

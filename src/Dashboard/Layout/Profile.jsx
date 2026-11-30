@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import api from "../../Api";
 import { useAuth } from "../../Context/AuthContext";
-import { UserRound, Mail, Phone, Briefcase, Cake, Calendar, BadgeCheck } from "lucide-react";
+import { UserRound, Mail, Phone, Briefcase, Cake, Calendar, BadgeCheck, KeyRound } from "lucide-react";
+import Button from "../Generic/Button";
+import ChangePasswordModal from "./ChangePasswordModal";
 
 const roleLabels = {
   admin: "Admin",
@@ -46,6 +48,7 @@ export default function Profile() {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [passwordOpen, setPasswordOpen] = useState(false);
 
   useEffect(() => {
     api
@@ -119,9 +122,23 @@ export default function Profile() {
                 />
               </>
             )}
+
+            {role === "admin" && (
+              <div className="pt-4 pb-2">
+                <Button
+                  startIcon={<KeyRound size={18} />}
+                  onClick={() => setPasswordOpen(true)}
+                  className="w-full sm:w-auto"
+                >
+                  Change Password
+                </Button>
+              </div>
+            )}
           </div>
         </div>
       )}
+
+      {passwordOpen && <ChangePasswordModal onClose={() => setPasswordOpen(false)} />}
     </div>
   );
 }

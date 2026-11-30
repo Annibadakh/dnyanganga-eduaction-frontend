@@ -38,7 +38,7 @@ const CustomMultiSelect = ({
         placeholder={placeholder}
         styles={selectStyles(error)}
         {...selectPortalProps}
-        className="text-sm min-w-52"
+        className="text-sm w-full min-w-0"
         closeMenuOnSelect={false} // Great for UX in multi-select dropdowns
         blurInputOnSelect={false}
       />
