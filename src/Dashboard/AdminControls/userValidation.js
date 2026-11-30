@@ -8,6 +8,7 @@ export const USER_ROLES = [
   { value: "logistics", label: "Logistics" },
   { value: "followUp", label: "Follow-up" },
   { value: "ca", label: "CA" },
+  { value: "clerk", label: "Clerk" },
 ];
 export const BRANCH_ROLES = ["counsellor", "sub-admin"];
 

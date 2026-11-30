@@ -64,8 +64,9 @@ export const DashboardProvider = ({ children }) => {
 
   useEffect(() => {
     if (user) {
-      if (user.role !== "counsellor" && user.role !== "ca") getCounsellor();
-      if (user.role !== "ca") getExamCenter();
+      const noLists = ["ca", "clerk"].includes(user.role); // can't open these lists
+      if (user.role !== "counsellor" && !noLists) getCounsellor();
+      if (!noLists) getExamCenter();
     }
   }, []);
 

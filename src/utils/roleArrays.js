@@ -10,9 +10,10 @@ export const logistics = "logistics";
 export const followUp = "followUp";
 export const student = "student";
 export const ca = "ca";
+export const clerk = "clerk";
 
 // --- groups ---
-export const allRoles = [admin, subAdmin, counsellor, teacher, logistics, followUp, student, ca];
+export const allRoles = [admin, subAdmin, counsellor, teacher, logistics, followUp, student, ca, clerk];
 export const staffRoles = [admin, subAdmin, counsellor, teacher, logistics, followUp, ca];
 
 export const adminRole = [admin];
@@ -71,6 +72,8 @@ export const quizAnalyticsAccess = [admin, subAdmin, counsellor];
 export const studentPdfAccess = [admin, subAdmin, counsellor, ca];
 export const bulkPdfAccess = [admin];
 export const caAccess = [ca];
+// Video module: video users, topics, videos and uploads
+export const videoManageAccess = [admin, clerk];
 export const userListAccess = [admin, subAdmin, logistics, followUp];
 export const userManageAccess = [admin];
 // User menu: admin manages everyone, sub-admin views own team (read-only)

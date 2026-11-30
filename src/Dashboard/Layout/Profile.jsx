@@ -13,6 +13,7 @@ const roleLabels = {
   logistics: "Logistics",
   followUp: "Follow-up",
   ca: "CA",
+  clerk: "Clerk",
   student: "Student",
 };
 

@@ -23,6 +23,11 @@ import confirmDialog from "../Generic/ConfirmDialog";
 // Small inputs used when a table row is edited in place
 const cellInputCls = fieldCls(false, "py-1 min-w-24");
 
+const SORT_OPTIONS = [
+  { value: "centerName", label: "Centre Name" },
+  { value: "centerId", label: "Centre ID" },
+];
+
 export default function AddCenter() {
   const { getExamCenter } = useContext(DashboardContext);
   const { successToast, errorToast, infoToast } = useToast();
@@ -61,6 +66,7 @@ export default function AddCenter() {
   const currentYear = new Date().getFullYear();
 
   const [examYear, setExamYear] = useState(currentYear);
+  const [sortBy, setSortBy] = useState("centerName");
 
   const yearOptions = Array.from({ length: 5 }, (_, index) => ({
     value: currentYear - 2 + index,
@@ -78,7 +84,7 @@ export default function AddCenter() {
 
   useEffect(() => {
     fetchCenters();
-  }, [currentPage, itemsPerPage, debouncedSearch, examYear]);
+  }, [currentPage, itemsPerPage, debouncedSearch, examYear, sortBy]);
 
   const fetchCenters = async () => {
     try {
@@ -91,6 +97,7 @@ export default function AddCenter() {
           limit: itemsPerPage,
           search: debouncedSearch,
           examYear,
+          sortBy,
         },
       });
 
@@ -426,6 +433,16 @@ export default function AddCenter() {
               }}
               placeholder="Select Exam Year"
               options={yearOptions}
+            />
+            <FilterSelect
+              label="Sort By"
+              value={sortBy}
+              onChange={(value) => {
+                setSortBy(value);
+                setCurrentPage(1);
+              }}
+              placeholder={null}
+              options={SORT_OPTIONS}
             />
           </div>
           <DataTable

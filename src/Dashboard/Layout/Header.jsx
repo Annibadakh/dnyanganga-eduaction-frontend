@@ -64,6 +64,7 @@ const Header = () => {
     followUp: "bg-yellow-500",
     student: "bg-teal-600",
     ca: "bg-indigo-600",
+    clerk: "bg-cyan-700",
   };
   const badgeColor = roleBadgeColor[user?.role] || "bg-primary";
 

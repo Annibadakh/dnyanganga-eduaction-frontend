@@ -39,6 +39,7 @@ import {
   quizReadAccess1,
   homeAccess,
   caAccess,
+  videoManageAccess,
   allRoles,
 } from "../../utils/roleArrays";
 
@@ -162,13 +163,13 @@ const Sidebar = ({ isSidebarOpen, clickSidebar, userRole }) => {
     {
       path: "video-users",
       label: "Video Users",
-      role: adminControlsAccess,
+      role: videoManageAccess,
       icon: <FaUserGraduate className="text-lg" />,
     },
     {
       path: "videos",
       label: "Videos",
-      role: adminControlsAccess,
+      role: videoManageAccess,
       icon: <FaVideo className="text-lg" />,
     },
     {

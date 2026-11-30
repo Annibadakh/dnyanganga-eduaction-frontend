@@ -33,6 +33,7 @@ import {
   quizManageAccess,
   caAccess,
   quizReadAccess,
+  videoManageAccess,
 } from "./utils/roleArrays";
 
 // Landing
@@ -319,6 +320,13 @@ function App() {
                   />
                   <Route path="jobCreation" element={<JobCreation />} />
                   <Route path="jobs" element={<JobsList />} />
+                </Route>
+
+                <Route
+                  element={
+                    <ProtectedRoleBasedRoute allowedRoles={videoManageAccess} />
+                  }
+                >
                   <Route path="video-users" element={<VideoUsers />} />
                   <Route path="videos" element={<VideosAdmin />} />
                 </Route>

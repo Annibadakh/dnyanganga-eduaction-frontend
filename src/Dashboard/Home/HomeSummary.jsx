@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   BookOpen,
   CheckCircle2,
+  CircleAlert,
   ClipboardList,
   Clock,
   Database,
@@ -110,6 +111,18 @@ const HOME_BY_ROLE = {
       { key: "nonGstInvoicesMonth", title: "Non-GST Invoices This Month", icon: FileText, color: "purple", to: "ca-students" },
     ],
     shortcuts: [{ label: "GST Students", to: "ca-students" }],
+  },
+  clerk: {
+    cards: [
+      { key: "activeVideoUsers", title: "Active Video Users", icon: Users, color: "blue", to: "video-users" },
+      { key: "videosReady", title: "Videos Ready", icon: CheckCircle2, color: "green", to: "videos" },
+      { key: "videosInProgress", title: "Uploading / Converting", icon: Clock, color: "orange", to: "videos" },
+      { key: "videosFailed", title: "Failed Videos", icon: CircleAlert, color: "red", to: "videos" },
+    ],
+    shortcuts: [
+      { label: "Video Users", to: "video-users" },
+      { label: "Videos", to: "videos" },
+    ],
   },
 };
 
