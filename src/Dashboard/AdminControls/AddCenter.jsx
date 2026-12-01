@@ -52,7 +52,7 @@ export default function AddCenter() {
   const [showBulkGenerator, setShowBulkGenerator] = useState(false);
   const [selectedCenterId, setSelectedCenterId] = useState("");
   const [algoLoader, setAlgoLoader] = useState(null);
-  const [excelLoader, setExcelLoader] = useState(null);
+  const [excelLoader, setExcelLoader] = useState(null); // centerId, or "all" for the centre list
 
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -241,30 +241,45 @@ export default function AddCenter() {
     }
   };
 
-  // Hall ticket students of this centre, for the exam year selected in the filter
-  const handleExcel = async (center) => {
-    if (!examYear) return errorToast("Select an exam year");
+  const downloadExcel = async (loaderKey, path, params, fileName) => {
     try {
-      setExcelLoader(center.centerId);
-      const response = await api.get(`/admin/examCenterStudentsExcel/${center.centerId}`, {
-        params: { examYear },
-        responseType: "blob",
-      });
+      setExcelLoader(loaderKey);
+      const response = await api.get(path, { params, responseType: "blob" });
       const url = window.URL.createObjectURL(new Blob([response.data]));
       const link = document.createElement("a");
       link.href = url;
-      link.download = `${center.centerId.toString().padStart(4, "0")}_${center.centerName.trim().replace(/[^\p{L}\p{M}\p{N}]+/gu, "_")}_${examYear}.xlsx`;
+      link.download = fileName;
       document.body.appendChild(link);
       link.click();
       link.remove();
       window.URL.revokeObjectURL(url);
     } catch (error) {
-      console.error("Error downloading centre Excel", error);
+      console.error("Error downloading Excel", error);
       errorToast((await readDownloadError(error)).message || "Error downloading Excel");
     } finally {
       setExcelLoader(null);
     }
   };
+
+  // Hall ticket students of this centre, for the exam year selected in the filter
+  const handleExcel = (center) => {
+    if (!examYear) return errorToast("Select an exam year");
+    downloadExcel(
+      center.centerId,
+      `/admin/examCenterStudentsExcel/${center.centerId}`,
+      { examYear },
+      `${center.centerId.toString().padStart(4, "0")}_${center.centerName.trim().replace(/[^\p{L}\p{M}\p{N}]+/gu, "_")}_${examYear}.xlsx`,
+    );
+  };
+
+  // All centres (not only this page or search), with the selected exam year and sort order
+  const handleCentresExcel = () =>
+    downloadExcel(
+      "all",
+      "/admin/examCentersExcel",
+      { examYear, sortBy },
+      `Exam_Centres_${examYear || "All_Years"}.xlsx`,
+    );
 
   const columns = [
     {
@@ -412,14 +427,24 @@ export default function AddCenter() {
         Exam Centre
       </h1>
 
-      {!showForm && (
+      <div className="flex flex-wrap gap-2">
+        {!showForm && (
+          <Button
+            onClick={() => setShowForm(true)}
+            startIcon={<Plus size={16} />}
+          >
+            Add Centre
+          </Button>
+        )}
         <Button
-          onClick={() => setShowForm(true)}
-          startIcon={<Plus size={16} />}
+          variant="success"
+          onClick={handleCentresExcel}
+          loading={excelLoader === "all"}
+          startIcon={<FileSpreadsheet size={16} />}
         >
-          Add Centre
+          Download Excel
         </Button>
-      )}
+      </div>
 
       {showForm && (
         <div className="mt-4 bg-gray-100 md:p-6 p-2 shadow-custom">
