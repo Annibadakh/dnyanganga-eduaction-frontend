@@ -9,7 +9,11 @@ import notify from "../../utils/notify";
 import useFormErrors, { FieldError } from "../Generic/useFormErrors";
 import { digitsOnly, mobileDigits, todayISO } from "../../utils/validators";
 import { validateStudentInfo } from "./registrationValidation";
-import { LABEL_CLS, RequiredMark } from "../Generic/FormControls";
+import { LABEL_CLS, RequiredMark, Select } from "../Generic/FormControls";
+import CustomSelect from "../Generic/CustomSelect";
+
+// Exam year options: the saved (or converted) year, 2 years before and 2 after (same limit on the server)
+const EXAM_YEAR_RANGE = 2;
 
 const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
   const { user } = useAuth();
@@ -30,6 +34,9 @@ const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
   const [packageRequired, setPackageRequired] = useState(false);
   const [examCentres, setExamCentres] = useState([]);
   const [standards, setStandards] = useState([]);
+  const [counsellors, setCounsellors] = useState([]);
+  // Year in the middle of the exam year options; picking another option doesn't move it
+  const [examYearBase, setExamYearBase] = useState(null);
 
   // Searchable exam centre dropdown states
   const [examCentreSearch, setExamCentreSearch] = useState("");
@@ -55,6 +62,7 @@ const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
     branch: "",
     examCentre: "",
     examYear: "",
+    counsellorId: "",
     studentPhoto: "",
 
     // NEW
@@ -84,6 +92,7 @@ const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
       if (response.status === 200) {
         const student = response.data.student;
         setStudentData(student);
+        setExamYearBase(Number(student.examYear) || null);
 
         // console.log("Fetched student data:", student);
 
@@ -107,6 +116,7 @@ const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
           branch: student.branch || "",
           examCentre: student.examCentre || "", // This will be the centerId
           examYear: student.examYear || "",
+          counsellorId: student.createdBy || "",
           studentPhoto: student.studentPhoto || "",
           paymentStandard: student.standard || "",
           totalAmount: student.totalAmount || 0,
@@ -191,6 +201,14 @@ const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
       .catch((error) => {
         console.error("Error fetching exam centers", error);
       });
+  }, []);
+
+  // Fetch counsellors and sub-admins (for the Counsellor field)
+  useEffect(() => {
+    api
+      .get("/admin/getUser")
+      .then((response) => setCounsellors(response.data.data || []))
+      .catch((error) => console.error("Error fetching counsellors", error));
   }, []);
 
   // Fetch active standards (name, fees, previous year, branches)
@@ -288,36 +306,50 @@ const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
     return standards.find((s) => s.id === std.baseStandardId) || null;
   };
 
-  const handleStandardConversion = () => {
-    const target = getConversionTarget();
+  // Standard change (dropdown or the Convert button); nothing is saved until the form is submitted
+  const changeStandard = (name) => {
+    if (!name || name === formData.standard) return;
+    clearError("branch");
 
-    if (!target) {
+    const standardFields = applyStandardLogic(name);
+
+    // Back to the saved standard: bring back everything that came with it
+    if (name === studentData.standard) {
+      setFormData((prev) => ({
+        ...prev,
+        ...standardFields,
+        standard: name,
+        branch: studentData.branch || "",
+        previousYear: studentData.previousYear || "",
+        examYear: studentData.examYear || "",
+        totalAmount: studentData.totalAmount || 0,
+        amountRemaining: studentData.amountRemaining || 0,
+      }));
+      setExamYearBase(Number(studentData.examYear) || null);
       return;
     }
-
-    const standardFields = applyStandardLogic(target.name);
 
     const newTotalAmount = Number(standardFields.totalAmount || 0);
     const amountPaid = Number(formData.amountPaid || 0);
 
-    // BLOCK INVALID CONVERSION
+    // Already paid more than the new standard's fees (the server checks it too)
     if (amountPaid > newTotalAmount) {
       notify.warn(
-        `Conversion not allowed. Paid amount ₹${amountPaid} exceeds new standard fee ₹${newTotalAmount}.`,
+        `Standard cannot be changed: the amount already paid (₹${amountPaid}) is more than the fees of ${name} (₹${newTotalAmount}).`,
       );
       return;
     }
 
     setFormData((prev) => ({
       ...prev,
-      standard: target.name,
+      standard: name,
       branch: "", // Reset branch - user must re-select for new standard
       ...standardFields,
       amountRemaining: newTotalAmount - amountPaid,
     }));
-
-    notify.success(`Student converted successfully to ${target.name}`);
+    setExamYearBase(Number(standardFields.examYear));
   };
+
   const handleChange = (e) => {
     const { name } = e.target;
     let { value } = e.target;
@@ -363,15 +395,49 @@ const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
     });
     studentPhoto.resetUpload();
     setExamCentreSearch("");
+    setExamYearBase(null);
   };
 
-  // Fees get cleared by this edit (standard conversion to a fee equal to the amount paid)
+  // Standard options: active ones, plus the student's own even if it is inactive
+  const standardOptions = standards.map((s) => ({ value: s.name, label: s.name }));
+  if (studentData?.standard && !standards.some((s) => s.name === studentData.standard)) {
+    standardOptions.unshift({ value: studentData.standard, label: studentData.standard });
+  }
+
+  // Fees get cleared by this edit (standard changed to one whose fee equals the amount paid)
   const newStandardRow = standards.find((s) => s.name === formData.standard);
   const becomesFullyPaid =
     !!studentData &&
     Number(studentData.amountRemaining) > 0 &&
     Number(formData.amountRemaining) === 0 &&
     formData.standard !== studentData.standard;
+
+  const examYearOptions = examYearBase
+    ? Array.from({ length: EXAM_YEAR_RANGE * 2 + 1 }, (_, i) => String(examYearBase - EXAM_YEAR_RANGE + i))
+    : [];
+
+  // Counsellor: active users, plus the student's current one even if inactive
+  const counsellorOptions = counsellors
+    .filter((c) => c.isActive || c.uuid === studentData?.createdBy)
+    .map((c) => ({
+      value: c.uuid,
+      label: `${c.name}${c.role === "sub-admin" ? " (Sub-admin)" : ""}${c.isActive ? "" : " (Inactive)"}`,
+    }));
+  const isFullyPaid = !!studentData && Number(studentData.amountRemaining) === 0;
+  const counsellorChanged = !!studentData && formData.counsellorId !== studentData.createdBy;
+
+  const standardChanged = !!studentData && formData.standard !== studentData.standard;
+
+  // A seat number belongs to one centre + exam year + exam; the server clears it when any of them changes
+  const examIdOf = (name) => {
+    const s = standards.find((row) => row.name === name);
+    return s ? s.baseStandardId || s.id : null;
+  };
+  const seatWillReset =
+    studentData?.SeatNum != null &&
+    ((standardChanged && examIdOf(formData.standard) !== examIdOf(studentData.standard)) ||
+      (formData.examCentre !== "" && Number(formData.examCentre) !== Number(studentData.examCentre)) ||
+      Number(formData.examYear) !== Number(studentData.examYear));
 
   // Handle photo upload
   const handleStudentPhotoUpload = async (type = "students") => {
@@ -392,6 +458,10 @@ const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
     e.preventDefault();
     const found = await validateStudentInfo(formData);
     if (Object.keys(found).length) return showErrors(found);
+    if (becomesFullyPaid && counsellorChanged) {
+      notify.warn("This standard change clears the fees. Change and save the counsellor first, then the standard.");
+      return;
+    }
     if (becomesFullyPaid && packageRequired && !packageCode) {
       notify.warn("Scan the student's book package (the fees get cleared with this change).");
       return;
@@ -685,19 +755,36 @@ const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
                       {/* Standard Field */}
                       <div className="w-full flex flex-col gap-3 order-1">
                         <div>
-                          <label className={LABEL_CLS}>Standard</label>
-                          <input
-                            type="text"
+                          <Select
+                            label="Standard"
+                            required
+                            name="standard"
                             value={formData.standard}
-                            disabled
-                            className="w-full px-3 py-2 border rounded bg-gray-100 text-sm sm:text-base"
+                            onChange={(e) => changeStandard(e.target.value)}
+                            options={standardOptions}
+                            disabled={isFullyPaid}
+                            className={isFullyPaid ? "bg-gray-100 cursor-not-allowed" : ""}
                           />
+                          {isFullyPaid ? (
+                            <p className="text-gray-500 text-xs mt-1">
+                              Standard cannot be changed for a fully paid student.
+                            </p>
+                          ) : (
+                            standardChanged && (
+                              <p className="text-amber-600 text-xs mt-1">
+                                {becomesFullyPaid
+                                  ? "The fees will be fully paid after this change."
+                                  : `Fees ₹${formData.totalAmount}, paid ₹${formData.amountPaid}, remaining ₹${formData.amountRemaining}.`}{" "}
+                                Not saved until you update.
+                              </p>
+                            )
+                          )}
                         </div>
 
-                        {getConversionTarget() && (
+                        {!isFullyPaid && getConversionTarget() && (
                           <button
                             type="button"
-                            onClick={handleStandardConversion}
+                            onClick={() => changeStandard(getConversionTarget().name)}
                             className="bg-primary hover:bg-blue-700 text-white px-4 py-2 rounded transition"
                           >
                             Convert to {getConversionTarget().name}
@@ -952,19 +1039,50 @@ const StudentEditPage = ({ studentId: propStudentId, onClose }) => {
                       </div>
 
                       {/* Exam Year Field */}
+                      <Select
+                        label="Exam Year"
+                        required
+                        name="examYear"
+                        value={String(formData.examYear)}
+                        onChange={handleChange}
+                        options={examYearOptions}
+                        wrapperClassName="w-full"
+                      />
+
+                      {/* Counsellor: can be changed only while fees are pending */}
                       <div className="w-full">
-                        <label className={LABEL_CLS}>Exam Year</label>
-                        <input
-                          type="text"
-                          name="examYear"
-                          disabled
-                          value={formData.examYear}
-                          onChange={handleChange}
-                          className="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-300 text-sm sm:text-base"
-                          required
+                        <CustomSelect
+                          label="Counsellor"
+                          options={counsellorOptions}
+                          value={counsellorOptions.find((o) => o.value === formData.counsellorId) || null}
+                          onChange={(option) =>
+                            setFormData((prev) => ({ ...prev, counsellorId: option?.value || studentData.createdBy }))
+                          }
+                          placeholder="Select Counsellor"
+                          isClearable={false}
+                          isRequired={false}
+                          isDisabled={isFullyPaid}
                         />
+                        {isFullyPaid ? (
+                          <p className="text-gray-500 text-xs mt-1">
+                            Counsellor cannot be changed for a fully paid student.
+                          </p>
+                        ) : (
+                          counsellorChanged && (
+                            <p className="text-amber-600 text-xs mt-1">
+                              This student and all their payments will move to the new counsellor in reports.
+                            </p>
+                          )
+                        )}
                       </div>
                     </div>
+
+                    {seatWillReset && (
+                      <p className="mt-3 text-amber-600 text-sm font-medium bg-amber-50 border border-amber-200 rounded p-3">
+                        This student&apos;s seat number ({studentData.SeatNum}) will be removed because the exam,
+                        exam centre or exam year is changed. Use &quot;Continue&quot; on the Exam Centre page to give a new one.
+                      </p>
+                    )}
                   </div>
 
                   <div className="w-full">

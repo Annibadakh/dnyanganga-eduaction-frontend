@@ -27,11 +27,13 @@ import {
   X,
   MessageSquarePlus,
   Download,
+  Ticket,
 } from "lucide-react";
 import { followupAccess } from "../../utils/roleArrays";
 import { fileUrl } from "../../utils/fileUrl";
 import StudentPackages from "../Packages/StudentPackages";
 import notify from "../../utils/notify";
+import { readDownloadError } from "../../utils/downloadError";
 import confirmDialog from "../Generic/ConfirmDialog";
 import usePagedLoad, { useLatestRequest } from "../../utils/usePagedLoad";
 
@@ -60,6 +62,7 @@ const RegistrationTable = () => {
   const [selectedStandard, setSelectedStandard] = useState([]);
   const [selectedStatus, setSelectedStatus] = useState("");
   const [loadingPdfId, setLoadingPdfId] = useState(null);
+  const [loadingHallTicketId, setLoadingHallTicketId] = useState(null);
   const [loadingStatusId, setLoadingStatusId] = useState(null);
   const [dateField, setDateField] = useState("createdAt");
   const [dateFrom, setDateFrom] = useState("");
@@ -71,6 +74,7 @@ const RegistrationTable = () => {
   const [showPdfPreview, setShowPdfPreview] = useState(false);
   const [pdfUrl, setPdfUrl] = useState(null);
   const [pdfFileName, setPdfFileName] = useState("");
+  const [pdfTitle, setPdfTitle] = useState("");
   const [currentPdfStudent, setCurrentPdfStudent] = useState(null);
   const [showEditStudent, setShowEditStudent] = useState(false);
   const [editStudentId, setEditStudentId] = useState(null);
@@ -235,6 +239,16 @@ const RegistrationTable = () => {
           </Button>
           {user.role === "admin" && (
             <>
+              {/* HALL TICKET */}
+              <Button
+                variant="success"
+                loading={loadingHallTicketId === row.studentId}
+                startIcon={<Ticket size={16} />}
+                onClick={() => handleViewHallTicket(row)}
+              >
+                Hall Ticket
+              </Button>
+
               {/* EDIT */}
               <Button
                 variant="warning"
@@ -583,6 +597,7 @@ const RegistrationTable = () => {
         : `${student.studentId}_FORM.pdf`;
       setPdfUrl(url);
       setPdfFileName(fileName);
+      setPdfTitle("Registration Form PDF");
       setCurrentPdfStudent(student);
       setShowPdfPreview(true);
     } catch (err) {
@@ -596,6 +611,27 @@ const RegistrationTable = () => {
       console.error(err);
     } finally {
       setLoadingPdfId(null);
+    }
+  };
+
+  // Admin only; the server says why when the student can't get a hall ticket
+  const handleViewHallTicket = async (student) => {
+    try {
+      setLoadingHallTicketId(student.studentId);
+      const response = await api.get("/pdf/hall-ticket", {
+        params: { studentId: student.studentId },
+        responseType: "blob",
+      });
+      setPdfUrl(window.URL.createObjectURL(new Blob([response.data], { type: "application/pdf" })));
+      setPdfFileName(`${(student.studentName || student.studentId).trim().replace(/\s+/g, "_")}_HALL_TICKET.pdf`);
+      setPdfTitle("Hall Ticket");
+      setCurrentPdfStudent(student);
+      setShowPdfPreview(true);
+    } catch (err) {
+      console.error(err);
+      notify.error((await readDownloadError(err)).message || "Error generating hall ticket.");
+    } finally {
+      setLoadingHallTicketId(null);
     }
   };
 
@@ -805,7 +841,7 @@ const RegistrationTable = () => {
         onClose={handleClosePdfPreview}
         pdfUrl={pdfUrl}
         fileName={pdfFileName}
-        title="Registration Form PDF"
+        title={pdfTitle}
         subTitle={
           currentPdfStudent
             ? `${currentPdfStudent.studentName} (ID: ${currentPdfStudent.studentId})`

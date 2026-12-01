@@ -2,6 +2,7 @@ import { useState, useEffect, useContext } from "react";
 import api from "../../Api";
 import BulkHallTicketGenerator from "./BulkHallTicketGenerator";
 import {
+  FileSpreadsheet,
   FileText,
   RefreshCw,
   ArrowRightCircle,
@@ -19,6 +20,7 @@ import Pagination from "../Generic/Pagination";
 import { Input, fieldCls } from "../Generic/FormControls";
 import { FilterSearch, FilterSelect } from "../Generic/FilterControls";
 import confirmDialog from "../Generic/ConfirmDialog";
+import { readDownloadError } from "../../utils/downloadError";
 
 // Small inputs used when a table row is edited in place
 const cellInputCls = fieldCls(false, "py-1 min-w-24");
@@ -50,6 +52,7 @@ export default function AddCenter() {
   const [showBulkGenerator, setShowBulkGenerator] = useState(false);
   const [selectedCenterId, setSelectedCenterId] = useState("");
   const [algoLoader, setAlgoLoader] = useState(null);
+  const [excelLoader, setExcelLoader] = useState(null);
 
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -237,6 +240,32 @@ export default function AddCenter() {
       setAlgoLoader(null);
     }
   };
+
+  // Hall ticket students of this centre, for the exam year selected in the filter
+  const handleExcel = async (center) => {
+    if (!examYear) return errorToast("Select an exam year");
+    try {
+      setExcelLoader(center.centerId);
+      const response = await api.get(`/admin/examCenterStudentsExcel/${center.centerId}`, {
+        params: { examYear },
+        responseType: "blob",
+      });
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${center.centerId.toString().padStart(4, "0")}_${center.centerName.trim().replace(/[^\p{L}\p{M}\p{N}]+/gu, "_")}_${examYear}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error("Error downloading centre Excel", error);
+      errorToast((await readDownloadError(error)).message || "Error downloading Excel");
+    } finally {
+      setExcelLoader(null);
+    }
+  };
+
   const columns = [
     {
       header: "Sr. No.",
@@ -284,6 +313,12 @@ export default function AddCenter() {
       header: "Students",
       render: (row) => (
         <span className="font-semibold text-primary">{row.studentCount}</span>
+      ),
+    },
+    {
+      header: "HallTicket Student",
+      render: (row) => (
+        <span className="font-semibold text-primary">{row.hallTicketCount}</span>
       ),
     },
     {
@@ -336,6 +371,15 @@ export default function AddCenter() {
                 startIcon={<FileText size={16} />}
               >
                 Tickets
+              </Button>
+
+              <Button
+                variant="success"
+                onClick={() => handleExcel(row)}
+                loading={excelLoader === row.centerId}
+                startIcon={<FileSpreadsheet size={16} />}
+              >
+                Excel
               </Button>
 
               <Button
