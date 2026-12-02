@@ -34,6 +34,7 @@ export default function AddCenter() {
   const { getExamCenter } = useContext(DashboardContext);
   const { successToast, errorToast, infoToast } = useToast();
   const [centers, setCenters] = useState([]);
+  const [exams, setExams] = useState([]); // exams with hall tickets (10th, 12th): count columns
   const [showForm, setShowForm] = useState(false);
   const [formData, setFormData] = useState({
     centerId: "",
@@ -105,6 +106,7 @@ export default function AddCenter() {
       });
 
       setCenters(response.data.data);
+      setExams(response.data.exams || []);
 
       setCurrentPage(response.data.pagination.currentPage);
       setTotalPages(response.data.pagination.totalPages);
@@ -324,18 +326,20 @@ export default function AddCenter() {
           row.centerName
         ),
     },
-    {
-      header: "Students",
-      render: (row) => (
-        <span className="font-semibold text-primary">{row.studentCount}</span>
-      ),
-    },
-    {
-      header: "HallTicket Student",
-      render: (row) => (
-        <span className="font-semibold text-primary">{row.hallTicketCount}</span>
-      ),
-    },
+    // Per exam (9th+10th counts in 10th, 11th+12th in 12th), same as the centres Excel
+    ...[
+      ["Student", "students"],
+      ["HallTicket Student", "hallTickets"],
+    ].flatMap(([label, key]) =>
+      exams.map((exam) => ({
+        header: `${exam.name} ${label}`,
+        render: (row) => (
+          <span className="font-semibold text-primary">
+            {row.examCounts?.[exam.id]?.[key] ?? 0}
+          </span>
+        ),
+      })),
+    ),
     {
       header: "College Name",
       render: (row) =>
