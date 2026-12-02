@@ -14,7 +14,7 @@ import usePagedLoad, { useLatestRequest } from "../../utils/usePagedLoad";
 
 const AddUser = () => {
   const { getCounsellor } = useContext(DashboardContext);
-  const { infoToast } = useToast();
+  const { infoToast, errorToast } = useToast();
   const { user } = useAuth();
   // Sub-admin gets a read-only view of their own team
   const isAdmin = user?.role === "admin";
@@ -108,25 +108,51 @@ const AddUser = () => {
       });
   };
 
-  const handleDelete = async (uuid) => {
-    const confirmed = await confirmDialog({ title: "Delete user", variant: "danger", confirmText: "Delete", message: 
-      "Are you sure you want to delete this user?\nA user who has registrations is deactivated instead of deleted." });
-
-    if (!confirmed) return;
-    setUpdateLoader(uuid);
-    api
-      .delete(`/admin/deleteUser/${uuid}`)
+  // Runs a user action after confirmation; `busy` = "<uuid>:status" or "<uuid>:delete" for the spinner
+  const runUserAction = async (busy, dialog, request) => {
+    if (!(await confirmDialog(dialog))) return;
+    setUpdateLoader(busy);
+    request()
       .then((res) => {
         fetchUsers();
         getCounsellor();
-        setUpdateLoader(null);
         infoToast(res.data.message);
       })
       .catch((err) => {
-        console.error("Error deleting user", err);
-        setUpdateLoader(null);
-      });
+        console.error("User action failed", err);
+        errorToast(err.response?.data?.message || "Something went wrong. Please try again.");
+      })
+      .finally(() => setUpdateLoader(null));
   };
+
+  const handleStatusChange = ({ uuid, name, isActive }) => {
+    const action = isActive ? "Deactivate" : "Activate";
+    runUserAction(
+      `${uuid}:status`,
+      {
+        title: `${action} user`,
+        variant: isActive ? "warning" : "primary",
+        confirmText: action,
+        message: isActive
+          ? `Deactivate ${name}? They will not be able to log in until activated again.`
+          : `Activate ${name}? They will be able to log in again.`,
+      },
+      () => api.put(`/admin/userStatus/${uuid}`)
+    );
+  };
+
+  const handleDelete = ({ uuid, name }) =>
+    runUserAction(
+      `${uuid}:delete`,
+      {
+        title: "Delete user",
+        variant: "danger",
+        confirmText: "Delete",
+        message: `Permanently delete ${name}? This can't be undone.
+Only a user with no registrations or visits can be deleted.`,
+      },
+      () => api.delete(`/admin/deleteUser/${uuid}`)
+    );
 
   const handlePageChange = (page) => {
     setCurrentPage(page);
@@ -214,20 +240,31 @@ const AddUser = () => {
             Edit
           </button>
           <button
-            onClick={() => handleDelete(row.uuid)}
-            disabled={updateLoader === row.uuid}
+            onClick={() => handleStatusChange(row)}
+            disabled={updateLoader?.startsWith(row.uuid)}
             className={`px-3 py-1 rounded-md text-white ${
               row.isActive
-                ? "bg-red-500 hover:bg-red-600"
+                ? "bg-yellow-600 hover:bg-yellow-700"
                 : "bg-green-500 hover:bg-green-600"
             } disabled:opacity-50`}
           >
-            {updateLoader === row.uuid ? (
+            {updateLoader === `${row.uuid}:status` ? (
               <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full inline-block"></span>
             ) : row.isActive ? (
               "Deactivate"
             ) : (
               "Activate"
+            )}
+          </button>
+          <button
+            onClick={() => handleDelete(row)}
+            disabled={updateLoader?.startsWith(row.uuid)}
+            className="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded-md disabled:opacity-50"
+          >
+            {updateLoader === `${row.uuid}:delete` ? (
+              <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full inline-block"></span>
+            ) : (
+              "Delete"
             )}
           </button>
         </div>
